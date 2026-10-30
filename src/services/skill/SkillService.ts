@@ -1,5 +1,10 @@
 import { getClient, ApiResponse } from '../../lib/http-client';
-import type { SkillProfileResponse, CompetencyFrameworkResponse } from '../../types/skillServiceTypes';
+import type {
+  SkillProfileResponse,
+  SkillGapResponse,
+  RecommendResponse,
+  CompetencyFrameworkResponse,
+} from '../../types/skillServiceTypes';
 
 /**
  * Thin client over the competency framework v2 skill APIs, ported from the portal's
@@ -13,11 +18,13 @@ import type { SkillProfileResponse, CompetencyFrameworkResponse } from '../../ty
  * describes the framework rather than a learner.
  *
  *   POST /skill/v1/profile/read
+ *   POST /skill/v1/gap/read
+ *   POST /skill/v1/recommend
+ *   POST /skill/v1/role/update
  *   GET  /competency/v1/framework/read/:frameworkId
  *
- * LEARNER-FACING READS ONLY. The portal also wires `gap/read`, `recommend`, `role/update`
- * and `competency/v1/role/assign`; those are role-based and deliberately absent until roles
- * are mapped. The `/private/*` admin routes are never wired here.
+ * LEARNER-FACING ONLY. The portal also wires `competency/v1/role/assign`, an admin action with
+ * no mobile screen. The `/private/*` admin routes are never wired here.
  *
  * NO userId IN THE BODY - every learner-facing operation reads the user from the token.
  */
@@ -30,6 +37,29 @@ export class SkillService {
     return getClient().post<SkillProfileResponse>(`${SKILL}/profile/read`, {
       request: { evidence: options?.evidence ?? false },
     });
+  }
+
+  /**
+   * Readiness against the learner's assigned role AND each target role.
+   *
+   * Passing `role` explicitly returns that single role as `current` - a preview of a role the
+   * learner has not saved as a target.
+   */
+  public gapRead(request?: { frameworkId?: string; role?: string }): Promise<ApiResponse<SkillGapResponse>> {
+    return getClient().post<SkillGapResponse>(`${SKILL}/gap/read`, { request: request ?? {} });
+  }
+
+  /** Outstanding skills plus the courses and paths that close them, best first. */
+  public recommend(request?: { frameworkId?: string; role?: string }): Promise<ApiResponse<RecommendResponse>> {
+    return getClient().post<RecommendResponse>(`${SKILL}/recommend`, { request: request ?? {} });
+  }
+
+  /**
+   * Saves the learner's target roles. The server REPLACES the stored set with `targetRoles`, and
+   * drops `currentRole` on this route - the assigned role is an admin's.
+   */
+  public updateTargetRoles(request: { frameworkId: string; targetRoles: string[] }): Promise<ApiResponse<unknown>> {
+    return getClient().post(`${SKILL}/role/update`, { request });
   }
 
   /** Resolved framework: tier labels, the flat leaf list, and each role's required set. */

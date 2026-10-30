@@ -1,8 +1,7 @@
 /**
  * Wire and view types for the competency framework v2 skill APIs
  * (`/v1/skill/*`, Kong-fronted as `/skill/v1/*`). Ported from the portal's
- * `types/skillServiceTypes.ts`; learner-facing reads only - the gap,
- * recommend and role types are deliberately absent until roles are mapped.
+ * `types/skillServiceTypes.ts`.
  *
  * THE MODEL IS BINARY. A skill is held or it is not - there is no proficiency scale,
  * no level, no expiry and no status column. "Not held" is the absence of a record.
@@ -45,6 +44,59 @@ export interface SkillProfileResponse extends SkillProfileBody {
   result?: SkillProfileBody;
 }
 
+// ---- wire: gap -------------------------------------------------------------------------------
+
+export interface GapRowWire {
+  skillId?: string;
+  /** MET | MISSING - a set difference, with no level comparison. */
+  status?: string;
+}
+
+export interface RoleGapWire {
+  role?: string;
+  /** False when the role cannot be measured: it does not exist, or requires no skills. */
+  resolved?: boolean;
+  /** Null when `resolved` is false - never a 0 or a 100 the client would show. */
+  readiness?: number | null;
+  required?: number;
+  met?: number;
+  gap?: GapRowWire[];
+  outstanding?: string[];
+}
+
+export interface SkillGapBody {
+  frameworkId?: string;
+  /** Null when the learner has no current role on record - an HR assignment, not a choice. */
+  current?: RoleGapWire | null;
+  targets?: RoleGapWire[];
+}
+export interface SkillGapResponse extends SkillGapBody {
+  result?: SkillGapBody;
+}
+
+// ---- wire: recommend -------------------------------------------------------------------------
+
+export interface CandidateWire {
+  identifier?: string;
+  name?: string;
+  primaryCategory?: string;
+  skills?: string[];
+  gapCovered?: number;
+  alreadyHeld?: number;
+  totalSkills?: number;
+}
+
+export interface RecommendBody {
+  /** Outstanding skill codes for the role. */
+  skills?: string[];
+  candidates?: CandidateWire[];
+  role?: string;
+  frameworkId?: string;
+}
+export interface RecommendResponse extends RecommendBody {
+  result?: RecommendBody;
+}
+
 // ---- wire: resolved competency framework -----------------------------------------------------
 
 export interface CompetencyFrameworkBody {
@@ -65,6 +117,8 @@ export interface CompetencyFrameworkResponse extends CompetencyFrameworkBody {
 }
 
 // ---- view types ------------------------------------------------------------------------------
+
+export const GAP_STATUS = { met: 'MET', missing: 'MISSING' } as const;
 
 export interface SkillEvidence {
   evidenceId: string;
@@ -88,6 +142,49 @@ export interface HeldSkill {
   sourceType: string;
   attainedOn?: number;
   evidence: SkillEvidence[];
+}
+
+export interface RoleGap {
+  role: string;
+  /**
+   * False when the service could not measure the role (unknown, or requires nothing). Such a role
+   * has no readiness to show, which is not the same as 0%.
+   */
+  measurable: boolean;
+  readiness: number;
+  required: number;
+  met: number;
+  /** Skill codes still to earn. */
+  outstanding: string[];
+}
+
+export interface SkillGap {
+  frameworkId: string;
+  /** Undefined when no current role is assigned - distinct from a role with 0% readiness. */
+  current?: RoleGap;
+  targets: RoleGap[];
+  /**
+   * False when the service could not resolve a framework at all, which it reports as an
+   * empty response. That is "unknown", not "0% ready", and must never render as a score.
+   */
+  resolved: boolean;
+}
+
+export interface RankedCandidate {
+  identifier: string;
+  name: string;
+  primaryCategory: string;
+  skills: string[];
+  gapCovered: number;
+  alreadyHeld: number;
+  totalSkills: number;
+}
+
+export interface Recommendation {
+  role: string;
+  frameworkId: string;
+  outstanding: string[];
+  candidates: RankedCandidate[];
 }
 
 export interface CompetencyFrameworkMeta {

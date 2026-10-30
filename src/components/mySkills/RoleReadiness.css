@@ -1,0 +1,205 @@
+/* ── Roles (My Skills) ── */
+.ms-roles {
+  margin: 0 0 0.5rem;
+  padding: 1rem 0.75rem;
+  background: var(--color-white);
+}
+
+.ms-roles-subtitle {
+  margin: -0.25rem 0 0.75rem;
+  font-size: 0.75rem;
+  color: var(--color-757575, #757575);
+}
+
+.ms-roles-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ms-roles-hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--color-757575, #757575);
+}
+
+.ms-roles-add {
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--color-e5e5e5, #e5e5e5);
+  border-radius: 0.5rem;
+  background: var(--color-white);
+  font-size: 0.875rem;
+  color: var(--ion-color-dark, #222222);
+}
+
+.ms-role-card {
+  padding: 0.875rem;
+  border-radius: 0.75rem;
+  background: var(--color-f4f4f4, #f4f4f4);
+}
+
+.ms-role-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ms-role-card-kind {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ion-color-primary);
+}
+
+.ms-role-card-retired {
+  padding: 0.0625rem 0.5rem;
+  border-radius: 999px;
+  background: var(--color-e5e5e5, #e5e5e5);
+  font-size: 0.6875rem;
+  color: var(--color-757575, #757575);
+}
+
+.ms-role-card-remove {
+  margin-left: auto;
+  padding: 0 0.375rem;
+  background: none;
+  border: none;
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--color-757575, #757575);
+}
+
+.ms-role-card-remove:disabled {
+  opacity: 0.5;
+}
+
+.ms-role-card-name {
+  margin: 0.375rem 0 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ion-color-dark, #222222);
+}
+
+.ms-role-card-note {
+  margin: 0.375rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--color-757575, #757575);
+}
+
+.ms-role-card-score {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-top: 0.375rem;
+}
+
+.ms-role-card-pct {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--ion-color-dark, #222222);
+}
+
+.ms-role-card-pct--done {
+  color: var(--ion-color-success, #2e7d32);
+}
+
+.ms-role-card-met {
+  font-size: 0.75rem;
+  color: var(--color-757575, #757575);
+}
+
+.ms-role-card-bar {
+  height: 0.375rem;
+  margin-top: 0.375rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-e5e5e5, #e5e5e5);
+}
+
+.ms-role-card-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ion-color-primary);
+}
+
+.ms-role-card-bar-fill--done {
+  background: var(--ion-color-success, #2e7d32);
+}
+
+.ms-role-card-needed {
+  margin: 0.625rem 0 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-757575, #757575);
+}
+
+.ms-role-card-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.ms-role-next {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-e5e5e5, #e5e5e5);
+}
+
+.ms-role-next-title {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ion-color-dark, #222222);
+}
+
+.ms-role-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 0.5rem;
+  background: var(--color-f4f4f4, #f4f4f4);
+}
+
+.ms-role-switch-btn {
+  padding: 0.375rem 0.75rem;
+  border: none;
+  border-radius: 0.375rem;
+  background: none;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-757575, #757575);
+}
+
+.ms-role-switch-btn--active {
+  background: var(--color-white);
+  color: var(--ion-color-primary);
+}
+
+.ms-role-next-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-e5e5e5, #e5e5e5);
+  border-radius: 0.75rem;
+  background: var(--color-white);
+  text-align: start;
+}
+
+.ms-role-next-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ion-color-dark, #222222);
+}
+
+.ms-role-next-meta {
+  font-size: 0.75rem;
+  color: var(--color-757575, #757575);
+}

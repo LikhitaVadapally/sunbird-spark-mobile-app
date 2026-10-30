@@ -3,7 +3,7 @@ import { SkillService } from './SkillService';
 export { SkillService };
 export const skillService = new SkillService();
 
-export { normaliseProfile, normaliseFrameworkMeta } from './skillMappers';
+export { normaliseProfile, normaliseGap, normaliseRecommendation, normaliseFrameworkMeta } from './skillMappers';
 
 export {
   buildSkillVocabulary,

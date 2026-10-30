@@ -36,6 +36,34 @@ describe('SkillService', () => {
     });
   });
 
+  describe('gapRead', () => {
+    it('POSTs to /skill/v1/gap/read with an empty request by default', async () => {
+      await skillService.gapRead();
+      expect(mockClient.post).toHaveBeenCalledWith('/skill/v1/gap/read', { request: {} });
+    });
+  });
+
+  describe('recommend', () => {
+    it('POSTs the role to /skill/v1/recommend', async () => {
+      await skillService.recommend({ frameworkId: 'fw', role: 'nurse' });
+      expect(mockClient.post).toHaveBeenCalledWith('/skill/v1/recommend', { request: { frameworkId: 'fw', role: 'nurse' } });
+    });
+
+    it('sends an empty request when called bare', async () => {
+      await skillService.recommend();
+      expect(mockClient.post).toHaveBeenCalledWith('/skill/v1/recommend', { request: {} });
+    });
+  });
+
+  describe('updateTargetRoles', () => {
+    it('POSTs the full target list to /skill/v1/role/update', async () => {
+      await skillService.updateTargetRoles({ frameworkId: 'fw', targetRoles: ['a', 'b'] });
+      expect(mockClient.post).toHaveBeenCalledWith('/skill/v1/role/update', {
+        request: { frameworkId: 'fw', targetRoles: ['a', 'b'] },
+      });
+    });
+  });
+
   describe('frameworkRead', () => {
     it('GETs /competency/v1/framework/read/:id', async () => {
       await skillService.frameworkRead('health_fw');

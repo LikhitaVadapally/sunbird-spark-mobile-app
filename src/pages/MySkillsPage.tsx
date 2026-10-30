@@ -4,7 +4,7 @@ import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMySkills } from '../hooks/useMySkills';
 import { useSkillSuggestions } from '../hooks/useSkillSuggestions';
-import { getLearningPathStatusPath } from '../utils/getContentDetailPath';
+import { getContentDetailPath, getLearningPathStatusPath } from '../utils/getContentDetailPath';
 import { filterPathSummaries } from '../services/learningPath/skillAggregation';
 import { filterMySkills, getMostReinforcedSkills } from '../services/skill/mySkills';
 import { BackIcon } from '../components/icons/CollectionIcons';
@@ -16,6 +16,7 @@ import SkillSuggestionRow from '../components/mySkills/SkillSuggestionRow';
 import SkillCard from '../components/mySkills/SkillCard';
 import SkillPathAccordion from '../components/mySkills/SkillPathAccordion';
 import { EmptyResult, ProfileErrorBanner, SkillCardSkeletons } from '../components/mySkills/MySkillsStates';
+import RoleReadinessSection from '../components/mySkills/RoleReadinessSection';
 import type { SkillsView } from '../components/mySkills/MySkillsControls';
 import type { SkillSuggestion } from '../hooks/useSkillSuggestions';
 import type { PathSkillStatus, PathSkillSummary } from '../services/learningPath/skillAggregation';
@@ -179,6 +180,15 @@ const MySkillsPage: React.FC = () => {
           {!isLoading && isError && <PageLoader error={t('mySkills.errorLoading')} onRetry={refetch} fullPage={false} />}
 
           {!isLoading && !isError && profileError && <ProfileErrorBanner onRetry={refetch} t={t} />}
+
+          {/* Outside `ready`: a learner with an assigned role but no skills yet most needs the gap. */}
+          {!isLoading && !isError && !labelsLoading && (
+            <RoleReadinessSection
+              labelOf={labelOf}
+              onOpenCandidate={(c) => router.push(getContentDetailPath(c.identifier, c.primaryCategory), 'forward', 'push')}
+              t={t}
+            />
+          )}
 
           {isEmpty && <EmptyResult label={t('mySkills.noSkills')} />}
 

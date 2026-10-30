@@ -1,11 +1,20 @@
-import type {
-  CompetencyFrameworkMeta,
-  CompetencyFrameworkResponse,
-  HeldSkill,
-  HeldSkillWire,
-  SkillEvidence,
-  SkillEvidenceWire,
-  SkillProfileResponse,
+import {
+  GAP_STATUS,
+  type CandidateWire,
+  type CompetencyFrameworkMeta,
+  type CompetencyFrameworkResponse,
+  type HeldSkill,
+  type HeldSkillWire,
+  type RankedCandidate,
+  type Recommendation,
+  type RecommendResponse,
+  type RoleGap,
+  type RoleGapWire,
+  type SkillEvidence,
+  type SkillEvidenceWire,
+  type SkillGap,
+  type SkillGapResponse,
+  type SkillProfileResponse,
 } from '../../types/skillServiceTypes';
 
 /** Milliseconds for a wire date, or undefined when absent/unparseable. */
@@ -60,6 +69,86 @@ export function normaliseProfile(response: SkillProfileResponse | undefined | nu
       ...(toEpoch(e.attainedOn) !== undefined ? { attainedOn: toEpoch(e.attainedOn) } : {}),
       evidence: normaliseEvidence(e.evidence),
     }));
+}
+
+function normaliseRoleGap(raw: RoleGapWire | null | undefined): RoleGap | undefined {
+  if (!raw?.role) return undefined;
+  const outstanding = (raw.outstanding ?? []).filter((s): s is string => Boolean(s));
+  const gapMissing = (raw.gap ?? [])
+    .filter((g) => g?.skillId && g.status === GAP_STATUS.missing)
+    .map((g) => g.skillId as string);
+  return {
+    role: raw.role,
+    // Older builds omit `resolved`; a numeric readiness is then the only evidence it was measured.
+    measurable: raw.resolved ?? typeof raw.readiness === 'number',
+    readiness: typeof raw.readiness === 'number' ? raw.readiness : 0,
+    required: typeof raw.required === 'number' ? raw.required : 0,
+    met: typeof raw.met === 'number' ? raw.met : 0,
+    // `outstanding` is the service's own ordering; fall back to deriving it from the rows
+    // so a build that omits the field still shows the learner what is missing.
+    outstanding: outstanding.length > 0 ? outstanding : gapMissing,
+  };
+}
+
+/**
+ * Wire -> view for `skill/gap/read`.
+ *
+ * `resolved` is the important field. With no framework the service replies with an empty
+ * body, and `current` is null for any learner an HR feed has not touched. Rendering either
+ * as 0% would tell a fully qualified learner they are unqualified.
+ */
+export function normaliseGap(response: SkillGapResponse | undefined | null): SkillGap {
+  const body = response?.frameworkId !== undefined || response?.targets !== undefined
+    ? response
+    : response?.result;
+  const frameworkId = body?.frameworkId ?? '';
+  const current = normaliseRoleGap(body?.current);
+  const targets = (body?.targets ?? [])
+    .map(normaliseRoleGap)
+    .filter((r): r is RoleGap => Boolean(r));
+  return {
+    frameworkId,
+    ...(current ? { current } : {}),
+    targets,
+    resolved: frameworkId.length > 0,
+  };
+}
+
+function normaliseCandidate(raw: CandidateWire): RankedCandidate | undefined {
+  if (!raw?.identifier) return undefined;
+  return {
+    identifier: raw.identifier,
+    name: raw.name ?? '',
+    primaryCategory: raw.primaryCategory ?? '',
+    skills: (raw.skills ?? []).filter((s): s is string => Boolean(s)),
+    gapCovered: typeof raw.gapCovered === 'number' ? raw.gapCovered : 0,
+    alreadyHeld: typeof raw.alreadyHeld === 'number' ? raw.alreadyHeld : 0,
+    totalSkills: typeof raw.totalSkills === 'number' ? raw.totalSkills : 0,
+  };
+}
+
+/**
+ * Wire -> view for `skill/recommend`.
+ *
+ * Candidates arrive ranked by the service (gap closed, then effort). That order is
+ * preserved rather than re-sorted here: the ranking accounts for waiving, which the client
+ * cannot see. Candidates covering nothing are dropped - they are not a next step.
+ */
+export function normaliseRecommendation(
+  response: RecommendResponse | undefined | null
+): Recommendation {
+  const body = response?.candidates !== undefined || response?.role !== undefined
+    ? response
+    : response?.result;
+  return {
+    role: body?.role ?? '',
+    frameworkId: body?.frameworkId ?? '',
+    outstanding: (body?.skills ?? []).filter((s): s is string => Boolean(s)),
+    candidates: (body?.candidates ?? [])
+      .map(normaliseCandidate)
+      .filter((c): c is RankedCandidate => Boolean(c))
+      .filter((c) => c.gapCovered > 0),
+  };
 }
 
 /**

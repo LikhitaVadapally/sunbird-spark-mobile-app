@@ -50,6 +50,16 @@ vi.mock('../components/mySkills/SkillPathAccordion', () => ({
     </button>
   ),
 }));
+// The section has its own tests; here only its placement and navigation matter.
+vi.mock('../components/mySkills/RoleReadinessSection', () => ({
+  default: ({ onOpenCandidate }: any) => (
+    <button
+      type="button"
+      data-testid="role-readiness-section"
+      onClick={() => onOpenCandidate({ identifier: 'lp9', primaryCategory: 'Learning Path' })}
+    />
+  ),
+}));
 vi.mock('../components/mySkills/MySkillsControls', () => ({
   default: ({ onViewChange, onFilterChange, onGroupChange, onQueryChange, resultLabel }: any) => (
     <div data-testid="ms-controls">
@@ -141,6 +151,20 @@ describe('MySkillsPage', () => {
     mockUseMySkills.mockReturnValue(baseMySkills({ entries: [], skills: [], totalCount: 0 }));
     render(<MySkillsPage />);
     expect(screen.getByText('mySkills.noSkills')).toBeInTheDocument();
+  });
+
+  // A learner with an assigned role but no skills yet is the one who most needs to see the gap.
+  it('shows the roles section in the empty state, and opens a recommended path from it', () => {
+    mockUseMySkills.mockReturnValue(baseMySkills({ entries: [], skills: [], totalCount: 0 }));
+    render(<MySkillsPage />);
+    fireEvent.click(screen.getByTestId('role-readiness-section'));
+    expect(mockRouterPush).toHaveBeenCalledWith('/learning-path/lp9', 'forward', 'push');
+  });
+
+  it('holds the roles section back while skill names load', () => {
+    mockUseMySkills.mockReturnValue(baseMySkills({ labelsLoading: true }));
+    render(<MySkillsPage />);
+    expect(screen.queryByTestId('role-readiness-section')).not.toBeInTheDocument();
   });
 
   // Asha: a learner with no Learning Path still sees skills held from courses or certificates.
