@@ -649,6 +649,7 @@
     "roleSaveError": "تعذّر حفظ هذا الدور. يُرجى المحاولة مرة أخرى.",
     "rolesLoadError": "تعذّر تحميل جاهزيتك للأدوار.",
     "metOf": "{{met}} من {{required}} مهارات",
+    "alreadyHave": "لديك",
     "stillNeeded": "لا يزال مطلوبًا",
     "nextSteps": "الخطوات التالية لـ {{role}}",
     "covers": "يغطي {{covered}} من {{total}} مهارات",

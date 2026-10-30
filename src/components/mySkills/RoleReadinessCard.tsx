@@ -19,6 +19,28 @@ interface RoleReadinessCardProps {
  * Neither "no role assigned" nor "role cannot be measured" renders a percentage: either as 0% would
  * tell a qualified learner they are unqualified.
  */
+interface SkillChipsProps {
+  label: string;
+  codes: string[];
+  nameOf: (code: string) => string;
+  tone: 'gained' | 'pending';
+  testId: string;
+}
+
+const SkillChips: React.FC<SkillChipsProps> = ({ label, codes, nameOf, tone, testId }) =>
+  codes.length === 0 ? null : (
+    <>
+      <p className="ms-role-card-needed">{label}</p>
+      <div className="ms-role-card-chips" data-testid={testId}>
+        {codes.map((code) => (
+          <span key={code} className={`lp-skill-chip lp-skill-chip--${tone}`}>
+            {nameOf(code)}
+          </span>
+        ))}
+      </div>
+    </>
+  );
+
 export const RoleReadinessCard: React.FC<RoleReadinessCardProps> = ({ kind, card, nameOf, onRemove, isRemoving, t }) => {
   const gap = card?.gap;
   const complete = Boolean(gap?.measurable && gap.readiness === 100);
@@ -66,18 +88,20 @@ export const RoleReadinessCard: React.FC<RoleReadinessCardProps> = ({ kind, card
                   style={{ width: `${Math.min(100, Math.max(0, gap.readiness))}%` }}
                 />
               </div>
-              {gap.outstanding.length > 0 && (
-                <>
-                  <p className="ms-role-card-needed">{t('mySkills.stillNeeded')}</p>
-                  <div className="ms-role-card-chips" data-testid={`${testId}-outstanding`}>
-                    {gap.outstanding.map((code) => (
-                      <span key={code} className="lp-skill-chip lp-skill-chip--pending">
-                        {nameOf(code)}
-                      </span>
-                    ))}
-                  </div>
-                </>
-              )}
+              <SkillChips
+                label={t('mySkills.alreadyHave')}
+                codes={gap.held}
+                nameOf={nameOf}
+                tone="gained"
+                testId={`${testId}-held`}
+              />
+              <SkillChips
+                label={t('mySkills.stillNeeded')}
+                codes={gap.outstanding}
+                nameOf={nameOf}
+                tone="pending"
+                testId={`${testId}-outstanding`}
+              />
             </>
           )}
         </>

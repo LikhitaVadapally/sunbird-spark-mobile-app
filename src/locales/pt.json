@@ -641,6 +641,7 @@
     "roleSaveError": "Não foi possível guardar esta função. Tente novamente.",
     "rolesLoadError": "Não foi possível carregar a sua preparação para as funções.",
     "metOf": "{{met}} de {{required}} competências",
+    "alreadyHave": "Você tem",
     "stillNeeded": "Ainda em falta",
     "nextSteps": "Próximos passos para {{role}}",
     "covers": "Cobre {{covered}} de {{total}} competências",

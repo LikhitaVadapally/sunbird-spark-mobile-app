@@ -316,6 +316,7 @@
     "roleSaveError": "Couldn't save this role. Please try again.",
     "rolesLoadError": "Couldn't load your role readiness.",
     "metOf": "{{met}} of {{required}} skills",
+    "alreadyHave": "You have",
     "stillNeeded": "Still needed",
     "nextSteps": "What to do next for {{role}}",
     "covers": "Covers {{covered}} of {{total}} skills",

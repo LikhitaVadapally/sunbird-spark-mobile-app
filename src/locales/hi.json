@@ -641,6 +641,7 @@
     "roleSaveError": "यह भूमिका सहेजी नहीं जा सकी। कृपया फिर से प्रयास करें।",
     "rolesLoadError": "आपकी भूमिका तैयारी लोड नहीं हो सकी।",
     "metOf": "{{required}} में से {{met}} कौशल",
+    "alreadyHave": "आपके पास है",
     "stillNeeded": "अभी आवश्यक",
     "nextSteps": "{{role}} के लिए अगले कदम",
     "covers": "{{total}} में से {{covered}} कौशल शामिल",

@@ -641,6 +641,7 @@
     "roleSaveError": "Impossible d'enregistrer ce rôle. Veuillez réessayer.",
     "rolesLoadError": "Impossible de charger votre niveau de préparation.",
     "metOf": "{{met}} compétences sur {{required}}",
+    "alreadyHave": "Vous avez",
     "stillNeeded": "Encore nécessaires",
     "nextSteps": "Prochaines étapes pour {{role}}",
     "covers": "Couvre {{covered}} compétences sur {{total}}",
