@@ -307,6 +307,29 @@ describe('LearningPathPage', () => {
       fireEvent.click(screen.getByText('cert-view-summary'));
       expect(mockRouterPush).toHaveBeenCalledWith('/learning-path/lp1/complete', 'forward', 'push');
     });
+
+    it('offers the summary as the bottom button on a finished path without a certificate, which has no card', () => {
+      mockUseLearningPath.mockReturnValue({
+        ...enrolledLp(),
+        levelStatuses: ['completed'],
+        certificateUnlocked: true,
+        enrollment: { ...enrolledLp().enrollment, hasCertTemplate: false },
+      });
+      render(<LearningPathPage />);
+      fireEvent.click(screen.getByText('learningPath.viewCompletionSummary'));
+      expect(mockRouterPush).toHaveBeenCalledWith('/learning-path/lp1/complete', 'forward', 'push');
+    });
+
+    it('keeps the summary on the certificate card, not the bottom button, when the path has a certificate (negative)', () => {
+      mockUseLearningPath.mockReturnValue({
+        ...enrolledLp(),
+        levelStatuses: ['completed'],
+        certificateUnlocked: true,
+        enrollment: { ...enrolledLp().enrollment, hasCertTemplate: true },
+      });
+      render(<LearningPathPage />);
+      expect(screen.queryByText('learningPath.viewCompletionSummary')).not.toBeInTheDocument();
+    });
   });
 
   describe('primary Start/Resume CTA', () => {

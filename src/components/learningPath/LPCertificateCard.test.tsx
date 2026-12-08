@@ -29,19 +29,11 @@ describe('LPCertificateCard', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('says the path has no certificate when the batch has no template, even when complete (negative)', () => {
-    render(<LPCertificateCard unlocked hasCertificate={false} certPreviewUrl="https://example.com/cert.png" t={t} />);
-    expect(screen.getByTestId('lp-cert-card-none')).toBeInTheDocument();
-    expect(screen.getByText('learningPath.noCertificate')).toBeInTheDocument();
-    expect(screen.queryByText('learningPath.certificateUnlocked')).not.toBeInTheDocument();
-    expect(screen.queryByText('learningPath.viewCertificate')).not.toBeInTheDocument();
-  });
-
-  it('still offers the completion summary on a finished path without a certificate', () => {
-    const onViewSummary = vi.fn();
-    render(<LPCertificateCard unlocked hasCertificate={false} onViewSummary={onViewSummary} t={t} />);
-    fireEvent.click(screen.getByText('learningPath.viewCompletionSummary'));
-    expect(onViewSummary).toHaveBeenCalled();
+  it('renders nothing when the batch has no certificate template, even when complete (negative)', () => {
+    const { container } = render(
+      <LPCertificateCard unlocked hasCertificate={false} certPreviewUrl="https://example.com/cert.png" onViewSummary={vi.fn()} t={t} />
+    );
+    expect(container).toBeEmptyDOMElement();
   });
 
   it('hides the completion summary on an unfinished path without a certificate', () => {

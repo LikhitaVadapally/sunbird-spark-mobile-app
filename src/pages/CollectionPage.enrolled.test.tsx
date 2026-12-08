@@ -463,10 +463,11 @@ describe('CollectionPage — enrolled trackable view', () => {
 
   // ── Certificate card ──
 
-  it('shows the no-certificate copy when the batch issues none', () => {
+  it('shows no certificate card when the batch issues none (negative)', () => {
     render(<CollectionPage />);
-    expect(screen.getByText('certificateDetails.noCertificate')).toBeInTheDocument();
-    expect(screen.queryByText('certificateDetails.previewCertificate')).not.toBeInTheDocument();
+    expect(screen.queryByText('certificate')).not.toBeInTheDocument();
+    expect(screen.queryByText('certificateDetails.noCertificate')).not.toBeInTheDocument();
+    expect(screen.queryByText('certificateDetails.earnCertificate')).not.toBeInTheDocument();
   });
 
   it('hides the certificate card until the batch has been read, so it never wrongly says there is none (negative)', () => {

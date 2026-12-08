@@ -874,27 +874,21 @@ const CollectionPage: React.FC = () => {
 
             {/* Info Cards */}
             <div className="info-cards-container">
-              {/* Certificate Card — enrolled users only, once the batch is read (its templates decide the copy); A6: not for creator, hidden offline */}
-              {!isCreator && !isOffline && enrollment.certInfoReady && (
+              {/* Certificate Card — enrolled users only, and only when the batch issues a certificate; A6: not for creator, hidden offline */}
+              {!isCreator && !isOffline && enrollment.certInfoReady && enrollment.hasCertificate && (
                 <div className="info-card">
                   <div className="info-card-header">
                     <CertificateIcon />
                     <h3 className="info-card-title">{t('certificate')}</h3>
                   </div>
-                  {enrollment.hasCertificate ? (
-                    <>
-                      <p className="info-card-desc">{t('certificateDetails.earnCertificate')}</p>
-                      {enrollment.certPreviewUrl && (
-                        <button
-                          className="btn-primary"
-                          onClick={() => setIsCertPreviewOpen(true)}
-                        >
-                          {t('certificateDetails.previewCertificate')}
-                        </button>
-                      )}
-                    </>
-                  ) : (
-                    <p className="info-card-desc">{t('certificateDetails.noCertificate')}</p>
+                  <p className="info-card-desc">{t('certificateDetails.earnCertificate')}</p>
+                  {enrollment.certPreviewUrl && (
+                    <button
+                      className="btn-primary"
+                      onClick={() => setIsCertPreviewOpen(true)}
+                    >
+                      {t('certificateDetails.previewCertificate')}
+                    </button>
                   )}
                 </div>
               )}

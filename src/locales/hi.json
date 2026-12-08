@@ -571,7 +571,6 @@
     "description": "यह कोर्स पेज की सामग्री है।"
   },
   "learningPath": {
-    "noCertificate": "इस पाथ के लिए कोई प्रमाणपत्र नहीं है।",
     "progressTowardRole": "{{role}} की ओर आपकी प्रगति",
     "notOnThisPath": "इस पाथ में नहीं: {{skills}}",
     "enrolToStart": "शुरू करने के लिए नामांकन करें",

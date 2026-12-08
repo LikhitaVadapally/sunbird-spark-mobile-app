@@ -571,7 +571,6 @@
     "description": "Este é o conteúdo da página de cursos."
   },
   "learningPath": {
-    "noCertificate": "Esta trilha não tem certificado.",
     "progressTowardRole": "Seu progresso rumo a {{role}}",
     "notOnThisPath": "Fora desta trilha: {{skills}}",
     "enrolToStart": "Inscreva-se para começar",

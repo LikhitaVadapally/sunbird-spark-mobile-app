@@ -236,7 +236,6 @@
     "certificate": "Certificate",
     "certificateLocked": "Complete every level to unlock your certificate.",
     "certificateUnlocked": "Your certificate is ready.",
-    "noCertificate": "This path doesn't have a certificate.",
     "batchEndsOn": "Batch ends on {{date}}",
     "locked": "Locked",
     "waived": "Waived",

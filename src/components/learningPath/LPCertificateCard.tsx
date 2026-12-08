@@ -14,29 +14,12 @@ interface LPCertificateCardProps {
 
 /**
  * Locked/unlocked certificate card shown below the ledger on the Overview screen.
- * Hidden until the batch is read; says so when the batch has no certificate template
- * (still offering the completion summary once the path is done).
+ * Shown only when the path's batch has a certificate template; hidden while that is
+ * still being read and when there is none.
  */
 export const LPCertificateCard: React.FC<LPCertificateCardProps> = ({ unlocked, hasCertificate, certPreviewUrl, onView, onViewSummary, t }) => {
-  if (hasCertificate === undefined) return null;
-
-  if (!hasCertificate) {
-    return (
-      <div className="lp-cert-card lp-cert-card--none" data-testid="lp-cert-card-none">
-        <div className="lp-cert-card-body">
-          <span className="lp-cert-card-title">{t('learningPath.certificate')}</span>
-          <span className="lp-cert-card-subtitle">{t('learningPath.noCertificate')}</span>
-        </div>
-        {unlocked && onViewSummary && (
-          <div className="lp-cert-card-actions">
-            <button type="button" className="lp-cert-card-summary-btn" onClick={onViewSummary}>
-              {t('learningPath.viewCompletionSummary')}
-            </button>
-          </div>
-        )}
-      </div>
-    );
-  }
+  // Unknown yet, or the batch issues no certificate: no card at all.
+  if (!hasCertificate) return null;
 
   return (
     <div className={`lp-cert-card${unlocked ? ' lp-cert-card--unlocked' : ''}`}>

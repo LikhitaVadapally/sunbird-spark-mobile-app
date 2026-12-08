@@ -103,6 +103,10 @@ const LearningPathPage: React.FC = () => {
     if (lp.model.outcomeAssessment && lp.outcomeState.unlocked && !lp.outcomeState.done) {
       return { labelKey: 'learningPath.startAssessment', onClick: goOutcome };
     }
+    // A finished path with no certificate has no certificate card, so its summary link lives here.
+    if (lp.certificateUnlocked && lp.enrollment.hasCertTemplate === false) {
+      return { labelKey: 'learningPath.viewCompletionSummary', onClick: goComplete };
+    }
     return null;
   })();
 

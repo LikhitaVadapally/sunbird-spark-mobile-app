@@ -579,7 +579,6 @@
     "description": "هذا هو محتوى صفحة الدورات."
   },
   "learningPath": {
-    "noCertificate": "لا توجد شهادة لهذا المسار.",
     "progressTowardRole": "تقدمك نحو {{role}}",
     "notOnThisPath": "غير موجودة في هذا المسار: {{skills}}",
     "enrolToStart": "سجّل للبدء",
