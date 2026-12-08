@@ -1,14 +1,47 @@
 import React from 'react';
 import { IonAccordion, IonAccordionGroup, IonItem, IonLabel } from '@ionic/react';
 import type { LPTFunction } from './lpTFunction';
-import type { LearningPathModel, LevelProgressInfo, LevelStatusKey, ProgressInfo } from '../../types/learningPathTypes';
+import type { LearningPathModel, LearningPathPolicy, LevelProgressInfo, LevelStatusKey, ProgressInfo } from '../../types/learningPathTypes';
 import type { ViewerSummaryRecord } from '../../types/viewerServiceTypes';
 import { computeCourseProgress, courseEntryLeaf } from '../../services/learningPath/learningPathProgress';
-import LPStatusBadge from './LPStatusBadge';
+import { STATUS_LABEL_KEY } from './LPStatusBadge';
+import LPStepMarker from './LPStepMarker';
 import LPCourseRow from './LPCourseRow';
 import { skillName as resolveName } from '../../services/skill/skillTree';
 
 const deslug = (code: string) => resolveName(undefined, code);
+
+const POLICY_LABEL_KEY: Record<LearningPathPolicy, string> = {
+  Fixed: 'learningPath.policy.fixed',
+  Diagnostic: 'learningPath.policy.diagnostic',
+  PriorLearning: 'learningPath.policy.priorLearning',
+};
+
+type GateStatus = 'completed' | 'active' | 'notStarted' | 'locked';
+
+/** A prior/outcome assessment, drawn as a step like the levels so the list reads as one sequence. */
+const GateRow: React.FC<{
+  label: string;
+  name: string;
+  status: GateStatus;
+  onOpen?: () => void;
+  t: LPTFunction;
+}> = ({ label, name, status, onOpen, t }) => (
+  <div
+    className={`lp-step lp-step--gate${onOpen ? ' lp-step--clickable' : ' lp-step--disabled'}`}
+    role={onOpen ? 'button' : undefined}
+    tabIndex={onOpen ? 0 : undefined}
+    onClick={onOpen}
+    onKeyDown={onOpen ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(); } } : undefined}
+  >
+    <LPStepMarker status={status} label="•" />
+    <div className="lp-step-text">
+      <span className="lp-step-eyebrow">{label}</span>
+      <span className="lp-step-name">{name}</span>
+    </div>
+    <span className={`lp-step-status lp-step-status--${status}`}>{t(STATUS_LABEL_KEY[status])}</span>
+  </div>
+);
 
 interface LPLedgerProps {
   model: LearningPathModel;
@@ -72,22 +105,19 @@ export const LPLedger: React.FC<LPLedgerProps> = ({
 }) => {
   return (
     <div className="lp-ledger">
-      <h2 className="lp-section-title">{t('learningPath.ledgerTitle')}</h2>
+      <div className="lp-ledger-head">
+        <h2 className="lp-section-title">{t('learningPath.ledgerTitle')}</h2>
+        <span className="lp-ledger-policy">{t(POLICY_LABEL_KEY[model.policy])}</span>
+      </div>
 
       {model.priorAssessment && (
-        <div
-          className="lp-ledger-gate-row lp-ledger-gate-row--clickable"
-          role="button"
-          tabIndex={0}
-          onClick={onOpenPrior}
-          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenPrior(); } }}
-        >
-          <div className="lp-ledger-gate-row-main">
-            <span className="lp-ledger-gate-label">{t('learningPath.priorAssessment')}</span>
-            <span className="lp-ledger-gate-name">{model.priorAssessment.name}</span>
-          </div>
-          <LPStatusBadge status={priorDone ? 'completed' : priorProgress?.status === 'active' ? 'active' : 'notStarted'} t={t} />
-        </div>
+        <GateRow
+          label={t('learningPath.priorAssessment')}
+          name={model.priorAssessment.name}
+          status={priorDone ? 'completed' : priorProgress?.status === 'active' ? 'active' : 'notStarted'}
+          onOpen={onOpenPrior}
+          t={t}
+        />
       )}
 
       <IonAccordionGroup className="lp-ledger-accordion-group" value={model.levels[0]?.identifier}>
@@ -95,25 +125,46 @@ export const LPLedger: React.FC<LPLedgerProps> = ({
           const progress = levelProgress[i];
           const status = levelStatuses[i];
           const locked = status === 'locked';
+          const pct = progress?.pct ?? 0;
+          // A bar only while a level is under way; done and untouched levels say it with the marker.
+          const showBar = !locked && status !== 'completed' && pct > 0 && pct < 100;
           return (
             // A locked level still opens, so the learner can see which courses it holds (portal aa392395).
-            <IonAccordion key={level.identifier} value={level.identifier}>
+            <IonAccordion key={level.identifier} value={level.identifier} className="lp-step-accordion">
               <IonItem
                 slot="header"
                 className={`lp-ledger-level-header${locked ? ' lp-ledger-level-header--locked' : ''}`}
                 lines="none"
               >
-                <IonLabel>
-                  <div className="lp-ledger-level-title-row">
-                    <span className="lp-ledger-level-title">
-                      {t('learningPath.levelN', { num: i + 1 })} · {level.name}
+                <div className="lp-step" slot="start">
+                  <LPStepMarker status={status} label={String(i + 1)} />
+                </div>
+                <IonLabel className="lp-step-label">
+                  <span className="lp-step-eyebrow">{t('learningPath.levelN', { num: i + 1 })}</span>
+                  <span className="lp-step-name">{level.name}</span>
+                  {level.skillCodes.length > 0 && (
+                    <span className="lp-ledger-level-skills">
+                      {level.skillCodes.map((code) => {
+                        const gained = heldCodes?.has(code) ?? false;
+                        return (
+                          <span
+                            key={code}
+                            className={`lp-skill-chip${gained ? ' lp-skill-chip--gained' : ''}`}
+                            data-testid={gained ? 'skill-chip-gained' : undefined}
+                          >
+                            {(skillName ?? deslug)(code)}
+                          </span>
+                        );
+                      })}
                     </span>
-                    <LPStatusBadge status={status} t={t} />
-                  </div>
-                  {!locked && (
-                    <div className="lp-ledger-level-progress-track">
-                      <div className="lp-ledger-level-progress-fill" style={{ width: `${progress?.pct ?? 0}%` }} />
-                    </div>
+                  )}
+                  {showBar && (
+                    <span className="lp-step-progress">
+                      <span className="lp-ledger-level-progress-track">
+                        <span className="lp-ledger-level-progress-fill" style={{ width: `${pct}%` }} />
+                      </span>
+                      <span className="lp-step-progress-pct">{pct}%</span>
+                    </span>
                   )}
                 </IonLabel>
               </IonItem>
@@ -124,6 +175,7 @@ export const LPLedger: React.FC<LPLedgerProps> = ({
                     return (
                       <LPCourseRow
                         key={course.identifier}
+                        compact
                         course={course}
                         status={locked ? 'locked' : courseProgress.status}
                         {...(locked && !isEnrolled ? { lockedLabel: t('learningPath.enrolToStart') } : {})}
@@ -137,22 +189,6 @@ export const LPLedger: React.FC<LPLedgerProps> = ({
                     );
                   })}
                 </div>
-                {level.skillCodes.length > 0 && (
-                  <div className="lp-ledger-level-skills">
-                    {level.skillCodes.map((code) => {
-                      const gained = heldCodes?.has(code) ?? false;
-                      return (
-                        <span
-                          key={code}
-                          className={`lp-skill-chip${gained ? ' lp-skill-chip--gained' : ''}`}
-                          data-testid={gained ? 'skill-chip-gained' : undefined}
-                        >
-                          {(skillName ?? deslug)(code)}
-                        </span>
-                      );
-                    })}
-                  </div>
-                )}
                 {!locked && (
                   <button type="button" className="lp-ledger-open-level-btn" onClick={() => onOpenLevel(level.identifier)}>
                     {t('learningPath.openLevelDetail')} →
@@ -165,23 +201,17 @@ export const LPLedger: React.FC<LPLedgerProps> = ({
       </IonAccordionGroup>
 
       {model.outcomeAssessment && (
-        <div
-          className={`lp-ledger-gate-row${outcomeUnlocked ? ' lp-ledger-gate-row--clickable' : ' lp-ledger-gate-row--disabled'}`}
-          role={outcomeUnlocked ? 'button' : undefined}
-          tabIndex={outcomeUnlocked ? 0 : undefined}
-          onClick={outcomeUnlocked ? onOpenOutcome : undefined}
-          onKeyDown={outcomeUnlocked ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenOutcome?.(); } } : undefined}
-        >
-          <div className="lp-ledger-gate-row-main">
-            <span className="lp-ledger-gate-label">{t('learningPath.outcomeAssessment')}</span>
-            <span className="lp-ledger-gate-name">{model.outcomeAssessment.name}</span>
-          </div>
-          {!outcomeUnlocked ? (
-            <LPStatusBadge status="locked" t={t} />
-          ) : (
-            <LPStatusBadge status={outcomeProgress?.status === 'completed' ? 'completed' : outcomeProgress?.status === 'active' ? 'active' : 'notStarted'} t={t} />
-          )}
-        </div>
+        <GateRow
+          label={t('learningPath.outcomeAssessment')}
+          name={model.outcomeAssessment.name}
+          status={
+            !outcomeUnlocked
+              ? 'locked'
+              : outcomeProgress?.status === 'completed' ? 'completed' : outcomeProgress?.status === 'active' ? 'active' : 'notStarted'
+          }
+          onOpen={outcomeUnlocked ? onOpenOutcome : undefined}
+          t={t}
+        />
       )}
     </div>
   );

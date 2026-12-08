@@ -29,7 +29,7 @@ const STATUS_MODIFIER: Record<LevelStatusKey, string> = {
   creditedPending: 'credited-pending',
 };
 
-const STATUS_LABEL_KEY: Record<LevelStatusKey, string> = {
+export const STATUS_LABEL_KEY: Record<LevelStatusKey, string> = {
   completed: 'completed',
   active: 'inProgress',
   notStarted: 'notStarted',

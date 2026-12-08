@@ -120,6 +120,8 @@ const LearningPathPage: React.FC = () => {
             <button type="button" onClick={handleBack} className="lp-page-icon-btn" aria-label={t('back')}>
               <BackIcon />
             </button>
+            {/* The title lives in the bar, so the page opens on the progress card, not an empty strip. */}
+            {!lp.isLoading && !lp.isError && lp.model.name && <h1 className="lp-page-header-title">{lp.model.name}</h1>}
           </div>
         </IonToolbar>
       </IonHeader>
@@ -138,10 +140,11 @@ const LearningPathPage: React.FC = () => {
 
           {!lp.isLoading && !lp.isError && !isNotFound && (
             <>
-              <div className="lp-title-section">
-                <h1 className="lp-title">{lp.model.name}</h1>
-                {lp.model.description && <p className="lp-description">{lp.model.description}</p>}
-              </div>
+              {lp.model.description && (
+                <div className="lp-title-section">
+                  <p className="lp-description">{lp.model.description}</p>
+                </div>
+              )}
 
               {lp.isCreatorViewingOwnPath ? (
                 <div className="lp-creator-note">{t('learningPath.creatorCannotEnrol')}</div>

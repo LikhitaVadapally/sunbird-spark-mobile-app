@@ -1,13 +1,7 @@
 import React from 'react';
 import type { LPTFunction } from './lpTFunction';
-import type { LearningPathModel, LearningPathPolicy } from '../../types/learningPathTypes';
+import type { LearningPathModel } from '../../types/learningPathTypes';
 import type { RoleReadiness } from '../../services/learningPath/pathSkillStatus';
-
-const POLICY_LABEL_KEY: Record<LearningPathPolicy, string> = {
-  Fixed: 'learningPath.policy.fixed',
-  Diagnostic: 'learningPath.policy.diagnostic',
-  PriorLearning: 'learningPath.policy.priorLearning',
-};
 
 interface LPProgressCardProps {
   model: LearningPathModel;
@@ -29,47 +23,66 @@ interface LPProgressCardProps {
   t: LPTFunction;
 }
 
-/** Overview hero: path progress bar plus a 2x2 stat grid (Policy / Levels / Courses / Skills). */
+const RING_R = 26;
+const RING_C = 2 * Math.PI * RING_R;
+
+/**
+ * Overview hero: one progress ring with the levels done and skills gained beside it, then the
+ * target role's readiness. The old Policy / Levels / Courses grid is gone: the Levels list below
+ * already shows them, and the policy sits beside that list's heading.
+ */
 export const LPProgressCard: React.FC<LPProgressCardProps> = ({ model, progressPct, doneLevels, batchEndDate, skillCounts, role, skillName, t }) => {
+  const pct = Math.min(100, Math.max(0, progressPct));
+  const roleReady = role ? role.readiness >= 100 : false;
   return (
     <div className="lp-progress-card">
-      <div className="lp-progress-card-header">
-        <span className="lp-progress-card-pct">{progressPct}%</span>
-        <span className="lp-progress-card-levels">
-          {t('learningPath.levelsDone', { done: doneLevels, total: model.levels.length })}
-        </span>
-      </div>
-      <div className="lp-progress-bar-track">
-        <div className="lp-progress-bar-fill" style={{ width: `${Math.min(100, Math.max(0, progressPct))}%` }} />
-      </div>
-      <div className="lp-progress-stat-grid">
-        <div className="lp-progress-stat">
-          <span className="lp-progress-stat-label">{t('learningPath.policy.label')}</span>
-          <span className="lp-progress-stat-value">{t(POLICY_LABEL_KEY[model.policy])}</span>
+      <div className="lp-hero">
+        <div className="lp-hero-ring" data-testid="lp-progress-ring" data-pct={pct}>
+          <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
+            <circle cx="32" cy="32" r={RING_R} className="lp-hero-ring-track" />
+            <circle
+              cx="32"
+              cy="32"
+              r={RING_R}
+              className="lp-hero-ring-fill"
+              strokeDasharray={RING_C}
+              strokeDashoffset={RING_C * (1 - pct / 100)}
+              transform="rotate(-90 32 32)"
+            />
+          </svg>
+          <span className="lp-hero-ring-pct">{progressPct}%</span>
         </div>
-        <div className="lp-progress-stat">
-          <span className="lp-progress-stat-label">{t('learningPath.levels')}</span>
-          <span className="lp-progress-stat-value">{model.levels.length}</span>
-        </div>
-        <div className="lp-progress-stat">
-          <span className="lp-progress-stat-label">{t('learningPath.courses')}</span>
-          <span className="lp-progress-stat-value">{model.courseTotal}</span>
-        </div>
-        <div className="lp-progress-stat">
-          <span className="lp-progress-stat-label">{t('learningPath.skills')}</span>
-          <span className="lp-progress-stat-value" data-testid="lp-progress-skills">
-            {skillCounts ? `${skillCounts.held}/${skillCounts.total}` : model.allSkillCodes.length || model.allSkills.length}
+        <div className="lp-hero-text">
+          <span className="lp-hero-headline">
+            {t('learningPath.levelsDone', { done: doneLevels, total: model.levels.length })}
           </span>
+          <span className="lp-hero-sub" data-testid="lp-progress-skills">
+            {skillCounts
+              ? t('learningPath.skillsGainedLabel', { gained: skillCounts.held, total: skillCounts.total })
+              : `${model.allSkillCodes.length || model.allSkills.length} ${t('learningPath.skills')}`}
+          </span>
+          {batchEndDate && (
+            <span className="lp-hero-sub">
+              {t('learningPath.batchEndsOn', { date: new Date(batchEndDate).toLocaleDateString() })}
+            </span>
+          )}
         </div>
       </div>
       {role && (
-        <div className="lp-progress-role" data-testid="lp-progress-role">
+        <div className={`lp-progress-role${roleReady ? ' lp-progress-role--ready' : ''}`} data-testid="lp-progress-role">
           <div className="lp-progress-role-head">
+            <span className="lp-progress-role-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
+                <circle cx="12" cy="12" r="5" stroke="currentColor" strokeWidth="2" />
+                <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+              </svg>
+            </span>
             <span className="lp-progress-role-title">{t('learningPath.progressTowardRole', { role: role.name })}</span>
             <span className="lp-progress-role-pct">{role.readiness}%</span>
           </div>
           <div className="lp-progress-bar-track">
-            <div className="lp-progress-bar-fill" style={{ width: `${role.readiness}%` }} />
+            <div className="lp-progress-bar-fill" style={{ width: `${Math.min(100, Math.max(0, role.readiness))}%` }} />
           </div>
           <span className="lp-progress-role-met">
             {t('mySkills.metOf', { met: role.held, required: role.required })}
@@ -81,11 +94,6 @@ export const LPProgressCard: React.FC<LPProgressCardProps> = ({ model, progressP
             </p>
           )}
         </div>
-      )}
-      {batchEndDate && (
-        <p className="lp-progress-batch-end">
-          {t('learningPath.batchEndsOn', { date: new Date(batchEndDate).toLocaleDateString() })}
-        </p>
       )}
     </div>
   );

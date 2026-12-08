@@ -89,4 +89,27 @@ describe('LPCourseRow', () => {
     fireEvent.keyDown(row, { key: ' ' });
     expect(onClick).toHaveBeenCalledTimes(2);
   });
+
+  describe('compact (Overview step list)', () => {
+    it('shows a tick and no CTA word or pill on a finished course', () => {
+      const { container } = render(<LPCourseRow compact course={course} status="completed" completed={3} total={3} pct={100} onClick={vi.fn()} t={t} />);
+      expect(container.querySelector('.lp-course-row-check')).toBeInTheDocument();
+      expect(screen.queryByText('learningPath.revisit')).not.toBeInTheDocument();
+      expect(screen.queryByText('completed')).not.toBeInTheDocument();
+      expect(screen.queryByText('3/3 · 100%')).not.toBeInTheDocument();
+    });
+
+    it('keeps the progress line on a course under way, with a chevron to open it', () => {
+      const { container } = render(<LPCourseRow compact course={course} status="active" completed={1} total={3} pct={33} onClick={vi.fn()} t={t} />);
+      expect(screen.getByText('1/3 · 33%')).toBeInTheDocument();
+      expect(container.querySelector('.lp-course-row-chevron')).toBeInTheDocument();
+      expect(screen.queryByText('learningPath.resume')).not.toBeInTheDocument();
+    });
+
+    it('shows a lock and no chevron on a locked course (negative)', () => {
+      const { container } = render(<LPCourseRow compact course={course} status="locked" pct={0} onClick={vi.fn()} t={t} />);
+      expect(container.querySelector('.lp-course-row-lock')).toBeInTheDocument();
+      expect(container.querySelector('.lp-course-row-chevron')).not.toBeInTheDocument();
+    });
+  });
 });

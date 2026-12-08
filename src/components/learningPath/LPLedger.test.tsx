@@ -150,4 +150,44 @@ describe('LPLedger', () => {
     render(<LPLedger {...baseProps} model={noOutcomeModel} />);
     expect(screen.queryByText('Final Check')).not.toBeInTheDocument();
   });
+
+  it("shows the path's policy beside the Levels heading", () => {
+    render(<LPLedger {...baseProps} />);
+    expect(screen.getByText('learningPath.policy.fixed')).toBeInTheDocument();
+  });
+
+  it('marks each level by status: a tick when done, its number otherwise', () => {
+    const twoLevels = {
+      ...model,
+      levels: [model.levels[0], { ...model.levels[0], identifier: 'l2', name: 'Advanced' }],
+    };
+    const { container } = render(
+      <LPLedger
+        {...baseProps}
+        model={twoLevels}
+        levelStatuses={['completed', 'notStarted']}
+        levelProgress={[
+          { pct: 100, completed: 2, total: 2, doneCourses: 1 },
+          { pct: 0, completed: 0, total: 2, doneCourses: 0 },
+        ]}
+      />
+    );
+    const markers = container.querySelectorAll('.lp-ledger-level-header .lp-step-marker');
+    expect(markers[0]).toHaveClass('lp-step-marker--done');
+    expect(markers[1]).toHaveTextContent('2');
+  });
+
+  it('shows a level progress bar only while the level is under way', () => {
+    const { container, rerender } = render(
+      <LPLedger {...baseProps} levelStatuses={['active']} levelProgress={[{ pct: 50, completed: 1, total: 2, doneCourses: 0 }]} />
+    );
+    expect(container.querySelector('.lp-step-progress')).toHaveTextContent('50%');
+    rerender(<LPLedger {...baseProps} levelStatuses={['completed']} levelProgress={[{ pct: 100, completed: 2, total: 2, doneCourses: 1 }]} />);
+    expect(container.querySelector('.lp-step-progress')).not.toBeInTheDocument();
+  });
+
+  it('shows no bar on an untouched level (negative)', () => {
+    const { container } = render(<LPLedger {...baseProps} levelStatuses={['notStarted']} />);
+    expect(container.querySelector('.lp-step-progress')).not.toBeInTheDocument();
+  });
 });

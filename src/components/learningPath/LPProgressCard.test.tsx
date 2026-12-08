@@ -26,17 +26,21 @@ describe('LPProgressCard', () => {
     expect(screen.getByText('learningPath.levelsDone:{"done":1,"total":2}')).toBeInTheDocument();
   });
 
-  it('renders the stat grid values from the model', () => {
+  it('no longer repeats the policy / levels / courses grid the Levels list already shows (negative)', () => {
     render(<LPProgressCard model={model} progressPct={0} doneLevels={0} t={t} />);
-    expect(screen.getByText('learningPath.policy.diagnostic')).toBeInTheDocument();
-    expect(screen.getAllByText('2')).toHaveLength(2); // levels count and skills count both happen to be 2
-    expect(screen.getByText('3')).toBeInTheDocument(); // courses
+    expect(screen.queryByText('learningPath.policy.diagnostic')).not.toBeInTheDocument();
+    expect(screen.queryByText('learningPath.courses')).not.toBeInTheDocument();
+  });
+
+  it("falls back to the path's skill count while the learner's counts load", () => {
+    render(<LPProgressCard model={model} progressPct={0} doneLevels={0} t={t} />);
+    expect(screen.getByTestId('lp-progress-skills')).toHaveTextContent('2 learningPath.skills');
   });
 
   // With the learner's skill counts, the stat reads gained/total - the same numbers as My Skills.
   it('shows held/total skills when skill counts are given', () => {
     render(<LPProgressCard model={model} progressPct={0} doneLevels={0} skillCounts={{ held: 1, total: 2 }} t={t} />);
-    expect(screen.getByTestId('lp-progress-skills')).toHaveTextContent('1/2');
+    expect(screen.getByTestId('lp-progress-skills')).toHaveTextContent('learningPath.skillsGainedLabel:{"gained":1,"total":2}');
   });
 
   it('renders the batch end date only when given', () => {
@@ -47,10 +51,11 @@ describe('LPProgressCard', () => {
     expect(screen.getByText(/learningPath.batchEndsOn/)).toBeInTheDocument();
   });
 
-  it('clamps the progress bar fill width between 0 and 100', () => {
-    const { container } = render(<LPProgressCard model={model} progressPct={150} doneLevels={0} t={t} />);
-    const fill = container.querySelector('.lp-progress-bar-fill') as HTMLElement;
-    expect(fill.style.width).toBe('100%');
+  it('clamps the progress ring between 0 and 100', () => {
+    const { rerender } = render(<LPProgressCard model={model} progressPct={150} doneLevels={0} t={t} />);
+    expect(screen.getByTestId('lp-progress-ring')).toHaveAttribute('data-pct', '100');
+    rerender(<LPProgressCard model={model} progressPct={-5} doneLevels={0} t={t} />);
+    expect(screen.getByTestId('lp-progress-ring')).toHaveAttribute('data-pct', '0');
   });
 
   it('shows no role block when the path has no target role', () => {
@@ -73,5 +78,31 @@ describe('LPProgressCard', () => {
     const role = { name: 'Analyst', held: 0, required: 1, readiness: 0, notTaught: [] };
     render(<LPProgressCard model={model} progressPct={0} doneLevels={0} role={role} t={t} />);
     expect(screen.queryByTestId('lp-progress-role-gap')).not.toBeInTheDocument();
+  });
+
+  it('marks the role block ready once every required skill is held', () => {
+    render(
+      <LPProgressCard
+        model={model}
+        progressPct={100}
+        doneLevels={2}
+        role={{ name: 'Chef', held: 2, required: 2, readiness: 100, notTaught: [] }}
+        t={t}
+      />
+    );
+    expect(screen.getByTestId('lp-progress-role')).toHaveClass('lp-progress-role--ready');
+  });
+
+  it('does not mark the role ready while skills are missing (negative)', () => {
+    render(
+      <LPProgressCard
+        model={model}
+        progressPct={50}
+        doneLevels={1}
+        role={{ name: 'Chef', held: 1, required: 2, readiness: 50, notTaught: [] }}
+        t={t}
+      />
+    );
+    expect(screen.getByTestId('lp-progress-role')).not.toHaveClass('lp-progress-role--ready');
   });
 });
