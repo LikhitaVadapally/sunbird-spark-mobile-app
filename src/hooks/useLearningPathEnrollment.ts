@@ -24,6 +24,8 @@ export interface LearningPathEnrollmentState {
   isBatchUpcoming: boolean;
   batchEndDate: string | undefined;
   certPreviewUrl: string | undefined;
+  /** Whether the enrolled batch has a certificate template; undefined until the batch is read. */
+  hasCertTemplate: boolean | undefined;
   enrol: UseMutationResult<ApiResponse<unknown>, Error, EnrolParams>;
   unenrol: UseMutationResult<ApiResponse<unknown>, Error, EnrolParams>;
 }
@@ -90,6 +92,8 @@ export function useLearningPathEnrollment(
     () => getFirstCertPreviewUrl(batchReadQuery.data?.data?.response?.certTemplates),
     [batchReadQuery.data]
   );
+  const batchRead = batchReadQuery.data?.data?.response;
+  const hasCertTemplate = batchRead ? Object.keys(batchRead.certTemplates ?? {}).length > 0 : undefined;
 
   const enrol = useEnrol();
   const unenrol = useUnenrol();
@@ -125,6 +129,7 @@ export function useLearningPathEnrollment(
     isBatchUpcoming,
     batchEndDate,
     certPreviewUrl,
+    hasCertTemplate,
     enrol: enrolWithSummaryInvalidation,
     unenrol: unenrolWithSummaryInvalidation,
   };

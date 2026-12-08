@@ -48,7 +48,29 @@ interface CollectionContentPlayerProps {
    * record alone is sufficient for level/course progress to update.
    */
   lpContext?: { pathId: string; contextId: string };
+  /**
+   * Rendered inside another page (the Learning Path player) rather than as the route's page.
+   * Then the shell is a plain element, not an <IonPage>: Ionic keeps whichever IonPage registered
+   * last as the route's page, so an inner IonPage took over from the Learning Path screen and
+   * Ionic never hid that screen on Next - the next item opened off-screen below the old one.
+   */
+  embedded?: boolean;
+  /** Rendered under the player (and under the error screen), e.g. the course's Previous / Next bar. */
+  footer?: React.ReactNode;
 }
+
+/** Payload of Ionic's `ionBackButton` event: handlers register with a priority; the highest runs. */
+interface IonBackButtonDetail {
+  register: (priority: number, handler: (processNextHandler: () => void) => void) => void;
+}
+
+/** The player's outer shell: the route's IonPage, or a plain fill-the-parent box when embedded. */
+const PlayerShell: React.FC<{ embedded: boolean; children: React.ReactNode }> = ({ embedded, children }) =>
+  embedded ? (
+    <div className="cp-fullscreen cp-embedded">{children}</div>
+  ) : (
+    <IonPage className="cp-fullscreen">{children}</IonPage>
+  );
 
 const CollectionContentPlayer: React.FC<CollectionContentPlayerProps> = ({
   contentId,
@@ -58,6 +80,8 @@ const CollectionContentPlayer: React.FC<CollectionContentPlayerProps> = ({
   hierarchyRoot,
   isEnrolled = false,
   isBatchEnded = false,
+  embedded = false,
+  footer,
   currentContentStatus,
   skipContentStateUpdate = false,
   lpContext,
@@ -227,6 +251,19 @@ const CollectionContentPlayer: React.FC<CollectionContentPlayerProps> = ({
     onClose();
   }, [onClose]);
 
+  // On the course page the player opens inside the page rather than as its own route, so the
+  // phone's Back would skip it and leave the course. Catch Back while it is open and close the
+  // player instead. (Embedded in a learning path, the player is its own route: Back already works.)
+  useEffect(() => {
+    if (embedded) return undefined;
+    const onHardwareBack = (ev: Event) => {
+      // Above the router's navigation (0), below overlays such as modals (100).
+      (ev as CustomEvent<IonBackButtonDetail>).detail.register(10, () => handleClose());
+    };
+    document.addEventListener('ionBackButton', onHardwareBack);
+    return () => document.removeEventListener('ionBackButton', onHardwareBack);
+  }, [embedded, handleClose]);
+
   const handleRetry = useCallback(() => {
     refetch();
     if (isQumlContent) {
@@ -364,17 +401,17 @@ const CollectionContentPlayer: React.FC<CollectionContentPlayerProps> = ({
 
   if (playerIsLoading || isLocalCheckPending || isLocalFallbackPending || isResolving || isCaptionsPending) {
     return (
-      <IonPage className="cp-fullscreen">
+      <PlayerShell embedded={embedded}>
         <IonContent scrollY={false}>
           <PageLoader message="Loading content..." />
         </IonContent>
-      </IonPage>
+      </PlayerShell>
     );
   }
 
   if (playerError || !playerMetadata || !mimeType) {
     return (
-      <IonPage className="cp-fullscreen">
+      <PlayerShell embedded={embedded}>
         <div
           role="button"
           tabIndex={0}
@@ -395,12 +432,13 @@ const CollectionContentPlayer: React.FC<CollectionContentPlayerProps> = ({
             onRetry={handleRetry}
           />
         </IonContent>
-      </IonPage>
+        {footer}
+      </PlayerShell>
     );
   };
 
   return (
-    <IonPage className="cp-fullscreen">
+    <PlayerShell embedded={embedded}>
       <IonContent scrollY={false}>
         <div className="cp-player-fullscreen-container">
           <ContentPlayer
@@ -414,7 +452,8 @@ const CollectionContentPlayer: React.FC<CollectionContentPlayerProps> = ({
           />
         </div>
       </IonContent>
-    </IonPage>
+      {footer}
+    </PlayerShell>
   );
 };
 

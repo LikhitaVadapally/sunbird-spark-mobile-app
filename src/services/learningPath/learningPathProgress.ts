@@ -344,3 +344,47 @@ export function getResumeTarget(
 
   return null;
 }
+
+/**
+ * The leaf a course row opens at: the first one not yet complete, so "Resume" continues the course
+ * instead of restarting it; the first leaf when everything is done ("Revisit"). Mobile has no
+ * sidebar beside the player to pick another leaf from, so opening at leaf 1 left a learner who had
+ * finished it with no visible way on.
+ */
+export function courseEntryLeaf(
+  course: LPCourseNode,
+  summaryByCollectionId: Map<string, ViewerSummaryRecord>,
+  pathSummary?: ViewerSummaryRecord
+): string {
+  const status = getCourseContentStatus(course, summaryByCollectionId, pathSummary);
+  return course.leafIds.find((id) => !isLeafComplete(status, id)) ?? course.leafIds[0] ?? '';
+}
+
+export interface PathLeaf {
+  courseId: string;
+  contentId: string;
+}
+
+/**
+ * Every leaf of the path in reading order (Level by Level, course by course), for stepping past
+ * the end of a course into the next one (ported from the portal's `LearningPathPlayerView`).
+ * Courses a prior assessment waived are skipped - a learner should not be dropped into one - and
+ * so are Levels still locked, so Next never opens content the path page would not let them start.
+ */
+export function pathLeavesInOrder(
+  model: LearningPathModel,
+  summaryByCollectionId: Map<string, ViewerSummaryRecord>,
+  pathSummary: ViewerSummaryRecord | undefined,
+  levelStatuses: LevelStatusKey[]
+): PathLeaf[] {
+  const optionalNodes = getOptionalNodeIds(pathSummary, summaryByCollectionId);
+  return model.levels.flatMap((level, i) =>
+    levelStatuses[i] === 'locked'
+      ? []
+      : level.courses.flatMap((course) =>
+          computeCourseProgress(course, summaryByCollectionId, pathSummary, optionalNodes).optional
+            ? []
+            : course.leafIds.map((contentId) => ({ courseId: course.identifier, contentId }))
+        )
+  );
+}

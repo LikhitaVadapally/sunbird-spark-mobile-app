@@ -12,6 +12,7 @@ vi.mock('@ionic/react', () => ({
         <button onClick={() => buttons[0].handler()}>ok</button>
       </div>
     ) : null,
+  IonPage: ({ children, className }: any) => <div data-testid="ion-page" className={className}>{children}</div>,
   IonFooter: ({ children }: any) => <div data-testid="ion-footer">{children}</div>,
   IonToolbar: ({ children }: any) => <div data-testid="ion-toolbar">{children}</div>,
   IonModal: ({ isOpen, children }: any) => (isOpen ? <div data-testid="ion-modal">{children}</div> : null),
@@ -21,8 +22,8 @@ vi.mock('@ionic/react', () => ({
 vi.mock('./LearningPathPlayerPage.css', () => ({}));
 
 vi.mock('../components/collection/CollectionContentPlayer', () => ({
-  default: ({ contentId, lpContext, onClose }: any) => (
-    <div data-testid="content-player" data-content-id={contentId} data-lp-context={JSON.stringify(lpContext)}>
+  default: ({ contentId, lpContext, onClose, embedded }: any) => (
+    <div data-testid="content-player" data-content-id={contentId} data-lp-context={JSON.stringify(lpContext)} data-embedded={String(embedded)}>
       <button onClick={onClose}>close</button>
     </div>
   ),
@@ -68,6 +69,8 @@ function baseLp(overrides: Record<string, unknown> = {}) {
     progress: { pct: 30, doneLevels: 0 },
     certificateUnlocked: false,
     pathSummary: { contentStatus: {} },
+    summaryByCollectionId: new Map(),
+    levelStatuses: ['active'],
     hierarchyRoot: undefined,
     enrollment: { isEnrolled: true, isBatchEnded: false, effectiveContextId: 'ctx1', certPreviewUrl: undefined },
     isLoading: false,
@@ -110,8 +113,8 @@ describe('LearningPathPlayerPage', () => {
     fireEvent.click(screen.getByText('learningPath.next'));
     expect(mockRouterPush).toHaveBeenCalledWith(
       '/learning-path/lp1/course/c1/content/leaf3',
-      'forward',
-      'push'
+      'none',
+      'replace'
     );
   });
 
@@ -121,8 +124,8 @@ describe('LearningPathPlayerPage', () => {
     fireEvent.click(screen.getByText('learningPath.previous'));
     expect(mockRouterPush).toHaveBeenCalledWith(
       '/learning-path/lp1/course/c1/content/leaf1',
-      'forward',
-      'push'
+      'none',
+      'replace'
     );
   });
 
@@ -133,5 +136,68 @@ describe('LearningPathPlayerPage', () => {
     fireEvent.click(screen.getByText(/learningPath.playerCrumb/));
     expect(screen.getByTestId('ion-modal')).toBeInTheDocument();
     expect(screen.getByTestId('lp-cert-card')).toBeInTheDocument();
+  });
+
+  // The open leaf is leaf2; here it is the LAST leaf of course 1, and course 2 sits in Level 2.
+  const twoLevels = (level2Status: string, contentStatus: Record<string, number> = {}) =>
+    baseLp({
+      model: {
+        priorAssessment: undefined,
+        outcomeAssessment: undefined,
+        levels: [
+          { identifier: 'l1', name: 'Foundations', index: 0, skills: [], courses: [{ ...course, leafIds: ['leaf1', 'leaf2'] }] },
+          { identifier: 'l2', name: 'Next', index: 1, skills: [], courses: [{ ...course, identifier: 'c2', name: 'Course 2', leafIds: ['c2leaf1'] }] },
+        ],
+      },
+      levelStatuses: ['completed', level2Status],
+      pathSummary: { contentStatus },
+    });
+
+  it('carries Next on into the next course once its Level is open', () => {
+    mockUseLearningPath.mockReturnValue(twoLevels('active'));
+    render(<LearningPathPlayerPage />);
+    fireEvent.click(screen.getByText('learningPath.next'));
+    expect(mockRouterPush).toHaveBeenCalledWith('/learning-path/lp1/course/c2/content/c2leaf1', 'none', 'replace');
+  });
+
+  it('never steps into a locked Level', () => {
+    mockUseLearningPath.mockReturnValue(twoLevels('locked'));
+    render(<LearningPathPlayerPage />);
+    expect(screen.getByText('learningPath.next').closest('button')).toBeDisabled();
+  });
+
+  it('moves on by itself when the open item is completed', () => {
+    vi.useFakeTimers();
+    try {
+      mockUseLearningPath.mockReturnValue(twoLevels('active', { leaf2: 1 }));
+      const { rerender } = render(<LearningPathPlayerPage />);
+      mockUseLearningPath.mockReturnValue(twoLevels('active', { leaf2: 2 }));
+      rerender(<LearningPathPlayerPage />);
+      vi.advanceTimersByTime(1200);
+      expect(mockRouterPush).toHaveBeenCalledWith('/learning-path/lp1/course/c2/content/c2leaf1', 'none', 'replace');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not move on when reopening an item that is already complete', () => {
+    vi.useFakeTimers();
+    try {
+      mockUseLearningPath.mockReturnValue(twoLevels('active', { leaf2: 2 }));
+      render(<LearningPathPlayerPage />);
+      vi.advanceTimersByTime(5000);
+      expect(mockRouterPush).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // The screen is the route's IonPage and the player inside is a plain box: a nested IonPage
+  // took over as the route's page, so Ionic never hid this screen when Next opened the next item.
+  it('is the route page itself and embeds the player as a plain box', () => {
+    mockUseLearningPath.mockReturnValue(baseLp());
+    render(<LearningPathPlayerPage />);
+    expect(screen.getByTestId('ion-page')).toHaveClass('lp-player-page');
+    expect(screen.getByTestId('content-player')).toHaveAttribute('data-embedded', 'true');
   });
 });

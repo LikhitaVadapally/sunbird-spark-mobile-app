@@ -328,6 +328,7 @@ describe('useCollectionEnrollment', () => {
       const { result } = render();
 
       expect(result.current.hasCertificate).toBe(true);
+      expect(result.current.certInfoReady).toBe(true);
       expect(result.current.certPreviewUrl).toBe('https://cert/preview.svg');
       expect(result.current.batchName).toBe('Batch One');
       expect(result.current.batchStartDate).toBe('2020-01-01');
@@ -344,7 +345,17 @@ describe('useCollectionEnrollment', () => {
       const { result } = render();
 
       expect(result.current.hasCertificate).toBe(false);
+      expect(result.current.certInfoReady).toBe(true);
       expect(result.current.certPreviewUrl).toBeUndefined();
+    });
+
+    it('is not certificate-ready until the batch has been read (negative)', () => {
+      mockUseBatchRead.mockReturnValue(query({ data: undefined, isLoading: true }));
+
+      const { result } = render();
+
+      expect(result.current.hasCertificate).toBe(false);
+      expect(result.current.certInfoReady).toBe(false);
     });
 
     it('marks the batch as ended from a past endDate', () => {

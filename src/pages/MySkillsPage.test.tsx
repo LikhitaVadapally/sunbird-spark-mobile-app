@@ -86,6 +86,10 @@ const { mockUseMySkills, mockUseSkillSuggestions } = vi.hoisted(() => ({
 }));
 vi.mock('../hooks/useMySkills', () => ({ useMySkills: mockUseMySkills }));
 vi.mock('../hooks/useSkillSuggestions', () => ({ useSkillSuggestions: mockUseSkillSuggestions }));
+// A suggested path's own framework names; none resolve here, so the page's names are used.
+vi.mock('../hooks/useSkillProfile', () => ({
+  useSkillLabels: () => ({ labelOf: (code: string) => ({ name: code, resolved: false }), isLoading: false }),
+}));
 
 const path = { pathId: 'lp1', contextId: 'ctx1', pathName: 'ICU Nurse Induction' };
 const skills: MySkillEntry[] = [

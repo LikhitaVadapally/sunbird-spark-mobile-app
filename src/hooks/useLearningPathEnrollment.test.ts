@@ -81,6 +81,31 @@ describe('useLearningPathEnrollment', () => {
     expect(result.current.effectiveContextId).toBe('ctx1');
   });
 
+  describe('hasCertTemplate', () => {
+    const enrolled = () => {
+      mockUseUserEnrollmentList.mockReturnValue({
+        data: { data: { courses: [{ courseId: 'lp1', batchId: 'ctx1' }] } },
+      });
+      return renderHook(() => useLearningPathEnrollment('lp1', undefined, [], true), {
+        wrapper: createWrapper(new QueryClient()),
+      }).result;
+    };
+
+    it('is undefined until the batch has been read', () => {
+      expect(enrolled().current.hasCertTemplate).toBeUndefined();
+    });
+
+    it('is true when the batch has a certificate template, with or without a preview URL', () => {
+      mockUseBatchRead.mockReturnValue({ data: { data: { response: { certTemplates: { tpl1: {} } } } } });
+      expect(enrolled().current.hasCertTemplate).toBe(true);
+    });
+
+    it('is false when the batch has no certificate template (negative)', () => {
+      mockUseBatchRead.mockReturnValue({ data: { data: { response: {} } } });
+      expect(enrolled().current.hasCertTemplate).toBe(false);
+    });
+  });
+
   it('the route contextId param wins over the enrolment record batchId', () => {
     mockUseUserEnrollmentList.mockReturnValue({
       data: { data: { courses: [{ courseId: 'lp1', batchId: 'ctx-from-enrolment' }] } },

@@ -187,6 +187,39 @@ describe('CollectionContentPlayer', () => {
     });
   });
 
+  describe('phone Back button', () => {
+    // Fires Ionic's hardware-back event and runs the highest-priority handler, as Ionic does.
+    const pressBack = () => {
+      const registered: { priority: number; handler: () => void }[] = [];
+      const ev = new CustomEvent('ionBackButton', {
+        detail: { register: (priority: number, handler: () => void) => registered.push({ priority, handler }) },
+      });
+      document.dispatchEvent(ev);
+      registered.sort((x, y) => y.priority - x.priority)[0]?.handler();
+      return registered;
+    };
+
+    it('closes the player instead of leaving the course page', () => {
+      render(<CollectionContentPlayer contentId="do_1" onClose={mockOnClose} />);
+      const registered = pressBack();
+      expect(registered[0]?.priority).toBeGreaterThan(0);
+      expect(mockOnClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('stops catching Back once the player is closed', () => {
+      const { unmount } = render(<CollectionContentPlayer contentId="do_1" onClose={mockOnClose} />);
+      unmount();
+      expect(pressBack()).toHaveLength(0);
+      expect(mockOnClose).not.toHaveBeenCalled();
+    });
+
+    it('leaves Back to the router when embedded in a learning path, where the player is its own page (negative)', () => {
+      render(<CollectionContentPlayer contentId="do_1" onClose={mockOnClose} embedded />);
+      expect(pressBack()).toHaveLength(0);
+      expect(mockOnClose).not.toHaveBeenCalled();
+    });
+  });
+
   it('shows loading state while content is loading', () => {
     render(<CollectionContentPlayer contentId="do_1" onClose={mockOnClose} />);
     const loader = screen.getByTestId('page-loader');
@@ -204,6 +237,23 @@ describe('CollectionContentPlayer', () => {
     render(<CollectionContentPlayer contentId="do_1" onClose={mockOnClose} />);
     const loader = screen.getByTestId('page-loader');
     expect(loader).toHaveAttribute('data-error', 'Failed to load content: Network error');
+  });
+
+  it('shows the footer under the error screen, so a broken lesson can be skipped', () => {
+    mockUseContentReadReturn = {
+      data: null,
+      isLoading: false,
+      error: { message: 'Network error' },
+      refetch: mockRefetch,
+    };
+
+    render(<CollectionContentPlayer contentId="do_1" onClose={mockOnClose} footer={<div data-testid="nav-footer" />} />);
+    expect(screen.getByTestId('nav-footer')).toBeInTheDocument();
+  });
+
+  it('does not show the footer while the lesson is loading (negative)', () => {
+    render(<CollectionContentPlayer contentId="do_1" onClose={mockOnClose} footer={<div data-testid="nav-footer" />} />);
+    expect(screen.queryByTestId('nav-footer')).not.toBeInTheDocument();
   });
 
   it('shows fallback error when no metadata available', () => {
@@ -252,6 +302,25 @@ describe('CollectionContentPlayer', () => {
     const player = screen.getByTestId('content-player');
     expect(player).toHaveAttribute('data-mimetype', 'video/mp4');
     expect(player).toHaveAttribute('data-name', 'Test Video');
+  });
+
+  // Inside the Learning Path player the route's page is the outer screen; a second IonPage here
+  // would take over as the page and Ionic would never hide that screen on Next.
+  it('renders as its own page, or as a plain box when embedded in another page', () => {
+    mockUseContentReadReturn = {
+      data: { data: { content: defaultContentData } },
+      isLoading: false,
+      error: null,
+      refetch: mockRefetch,
+    };
+
+    const { unmount } = render(<CollectionContentPlayer contentId="do_1" onClose={mockOnClose} />);
+    expect(screen.getByTestId('ion-page')).toHaveClass('cp-fullscreen');
+    unmount();
+
+    const { container } = render(<CollectionContentPlayer contentId="do_1" onClose={mockOnClose} embedded />);
+    expect(screen.queryByTestId('ion-page')).not.toBeInTheDocument();
+    expect(container.querySelector('.cp-fullscreen.cp-embedded')).toContainElement(screen.getByTestId('content-player'));
   });
 
   it('closes player on EXIT player event', () => {

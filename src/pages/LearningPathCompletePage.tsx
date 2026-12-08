@@ -90,6 +90,7 @@ const LearningPathCompletePage: React.FC = () => {
               <LPCertificateCard
                 unlocked={lp.certificateUnlocked}
                 certPreviewUrl={lp.enrollment.certPreviewUrl}
+                hasCertificate={lp.enrollment.hasCertTemplate}
                 onView={() => setIsCertPreviewOpen(true)}
                 t={t}
               />

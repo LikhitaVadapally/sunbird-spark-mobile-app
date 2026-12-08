@@ -38,4 +38,13 @@ describe('SkillSuggestionRow', () => {
     fireEvent.click(screen.getByText('Path A'));
     expect(onSelect).toHaveBeenCalledWith(suggestions[0]);
   });
+
+  // A suggested path's skills are named from that path's own framework.
+  it('names each card\'s skills with its path\'s framework', () => {
+    const nameOf = vi.fn((c: string, fw?: string) => `${fw ?? '-'}:${c}`);
+    render(
+      <SkillSuggestionRow suggestions={[{ ...suggestions[1]!, frameworkId: 'fw_b' }]} nameOf={nameOf} onSelect={vi.fn()} t={t} />
+    );
+    expect(screen.getByText('fw_b:C')).toBeInTheDocument();
+  });
 });

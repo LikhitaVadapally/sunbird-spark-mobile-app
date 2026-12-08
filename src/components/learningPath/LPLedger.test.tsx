@@ -84,11 +84,22 @@ describe('LPLedger', () => {
     expect(screen.getByText('learningPath.locked')).toBeInTheDocument();
   });
 
-  it('renders one accordion per content level, disabled when locked', () => {
-    render(<LPLedger {...baseProps} levelStatuses={['locked']} />);
+  // A locked level still opens so the learner can see which courses it holds; they just can't be opened.
+  it('lets a locked level open and lists its courses as locked, with no level-detail link', () => {
+    const onOpenCourse = vi.fn();
+    render(<LPLedger {...baseProps} levelStatuses={['locked']} onOpenCourse={onOpenCourse} />);
     const accordions = screen.getAllByTestId('accordion');
     expect(accordions).toHaveLength(1);
-    expect(accordions[0]).toHaveAttribute('data-disabled', 'true');
+    expect(accordions[0]).not.toHaveAttribute('data-disabled', 'true');
+    expect(screen.getByText('Course 1')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Course 1'));
+    expect(onOpenCourse).not.toHaveBeenCalled();
+    expect(screen.queryByText(/learningPath.openLevelDetail/)).not.toBeInTheDocument();
+  });
+
+  it('says "Enrol to start" on a locked level\'s courses before the learner joins', () => {
+    render(<LPLedger {...baseProps} levelStatuses={['locked']} isEnrolled={false} />);
+    expect(screen.getByText('learningPath.enrolToStart')).toBeInTheDocument();
   });
 
   it("renders each level's courses (via LPCourseRow) and skills, with real per-course progress", () => {

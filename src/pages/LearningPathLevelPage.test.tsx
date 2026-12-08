@@ -53,7 +53,9 @@ function pathSkills(held: string[] = [], pending: string[] = [], overrides: Reco
     ...overrides,
   };
 }
-vi.mock('../services/learningPath/learningPathProgress', () => ({
+vi.mock('../services/learningPath/learningPathProgress', async (importOriginal) => ({
+  // The real `courseEntryLeaf`: a course row opens at its first unfinished item.
+  ...(await importOriginal<typeof import('../services/learningPath/learningPathProgress')>()),
   computeCourseProgress: vi.fn(() => ({ pct: 40, completed: 0, total: 2, status: 'active' })),
 }));
 
@@ -140,6 +142,14 @@ describe('LearningPathLevelPage', () => {
       'forward',
       'push'
     );
+  });
+
+  // Resume continues the course: item 1 is done, so the row opens item 2.
+  it('opens a course at its first unfinished item', () => {
+    mockUseLearningPath.mockReturnValue(baseLp({ pathSummary: { contentStatus: { r1: 2 } } }));
+    render(<LearningPathLevelPage />);
+    fireEvent.click(screen.getByText('Course 1'));
+    expect(mockRouterPush).toHaveBeenCalledWith('/learning-path/lp1/course/c1/content/r2', 'forward', 'push');
   });
 
   it('does not navigate when the level is locked', () => {

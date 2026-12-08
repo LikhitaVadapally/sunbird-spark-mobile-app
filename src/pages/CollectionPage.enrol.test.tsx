@@ -53,7 +53,12 @@ let accordionProps: any = null;
 vi.mock('../components/collection/CollectionAccordion', () => ({
   default: (props: any) => {
     accordionProps = props;
-    return <div data-testid="collection-accordion" data-view-state={props.viewState} />;
+    return (
+      <div data-testid="collection-accordion" data-view-state={props.viewState}>
+        {props.headerAction}
+        {(props.children ?? []).length === 0 && props.emptyMessage}
+      </div>
+    );
   },
 }));
 vi.mock('../components/collection/CollectionContentPlayer', () => ({

@@ -1,4 +1,6 @@
 import React from 'react';
+import { IonIcon } from '@ionic/react';
+import { chevronForward } from 'ionicons/icons';
 import type { RankedCandidate } from '../../types/skillServiceTypes';
 import type { LPTFunction } from '../learningPath/lpTFunction';
 
@@ -55,11 +57,14 @@ export const RoleNextSteps: React.FC<RoleNextStepsProps> = ({
         onClick={() => onOpen(c)}
         data-testid={`next-step-${c.identifier}`}
       >
-        <span className="ms-role-next-name">{c.name}</span>
-        <span className="ms-role-next-meta">
-          {t('mySkills.covers', { covered: c.gapCovered, total: c.totalSkills })}
-          {c.alreadyHeld > 0 ? ` · ${t('mySkills.alreadyHeld', { count: c.alreadyHeld })}` : ''}
+        <span className="ms-role-next-text">
+          <span className="ms-role-next-name">{c.name}</span>
+          <span className="ms-role-next-meta">
+            {t('mySkills.covers', { covered: c.gapCovered, total: c.totalSkills })}
+            {c.alreadyHeld > 0 ? ` · ${t('mySkills.alreadyHeld', { count: c.alreadyHeld })}` : ''}
+          </span>
         </span>
+        <IonIcon icon={chevronForward} className="ms-role-next-chevron" aria-hidden="true" />
       </button>
     ))}
   </div>

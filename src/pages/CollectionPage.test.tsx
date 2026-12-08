@@ -105,6 +105,7 @@ vi.mock('../hooks/useCollectionEnrollment', () => ({
     leafContentIds: [],
     nextContentId: null,
     hasCertificate: false,
+    certInfoReady: false,
     certPreviewUrl: undefined,
     batchListLoading: false,
     batchListError: undefined,

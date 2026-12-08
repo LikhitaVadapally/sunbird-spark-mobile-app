@@ -62,7 +62,9 @@ const CollectionOverview: React.FC<CollectionOverviewProps> = ({ collectionData,
           <ul className="cp-check-list">
             {collectionData.audience.map((role, index) => (
               <li key={index}>
-                <CheckIcon />
+                <span className="cp-skill-icon-slot" aria-hidden="true">
+                  <CheckIcon />
+                </span>
                 {role}
               </li>
             ))}

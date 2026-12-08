@@ -8,7 +8,7 @@ import type { ViewerSummaryRecord } from '../types/viewerServiceTypes';
 let mockHeld: HeldSkill[] = [];
 const labelIds: string[][] = [];
 vi.mock('./useSkillProfile', () => ({
-  useSkillProfile: () => ({ skills: mockHeld, frameworkIds: ['profile_fw'], isLoading: false, isError: false }),
+  useSkillProfile: () => ({ skills: mockHeld, frameworkIds: ['profile_fw'], isLoading: false, isError: false, refetch: () => undefined }),
   useSkillLabels: (ids: string[]) => {
     labelIds.push(ids);
     return {
@@ -16,6 +16,12 @@ vi.mock('./useSkillProfile', () => ({
       isLoading: false,
     };
   },
+  useSkillFrameworks: (ids: string[]) => ({
+    metas: ids.includes('path_fw')
+      ? { path_fw: { frameworkId: 'path_fw', roles: { analyst: ['b', 'x'] }, roleNames: { analyst: 'Analyst' }, roleCodes: ['analyst'] } }
+      : {},
+    isLoading: false,
+  }),
 }));
 
 const course = (id: string, codes: string[]): LPCourseNode => ({
@@ -54,5 +60,17 @@ describe('usePathSkills', () => {
     const { result } = renderHook(() => usePathSkills(model, new Map()));
     expect(result.current.name('a')).toBe('path_fw:a');
     expect(labelIds[0]).toEqual(['path_fw', 'profile_fw']);
+  });
+
+  // Role `analyst` needs `b` (taught here) and `x` (taught by nothing on this path).
+  it('reports readiness for the path\'s target role and the skills this path cannot give', () => {
+    mockHeld = [held('b')];
+    const { result } = renderHook(() => usePathSkills({ ...model, targetRole: 'analyst' }, new Map()));
+    expect(result.current.role).toEqual({ code: 'analyst', name: 'Analyst', held: 1, required: 2, readiness: 50, notTaught: ['x'] });
+  });
+
+  it('shows no role readiness for a path without a target role', () => {
+    const { result } = renderHook(() => usePathSkills(model, new Map()));
+    expect(result.current.role).toBeUndefined();
   });
 });

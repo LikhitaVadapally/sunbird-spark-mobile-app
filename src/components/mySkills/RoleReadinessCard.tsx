@@ -1,4 +1,6 @@
 import React from 'react';
+import { IonIcon } from '@ionic/react';
+import { briefcaseOutline, flagOutline } from 'ionicons/icons';
 import type { RoleCard, RoleKind } from '../../services/skill/roleReadiness';
 import type { LPTFunction } from '../learningPath/lpTFunction';
 
@@ -47,8 +49,11 @@ export const RoleReadinessCard: React.FC<RoleReadinessCardProps> = ({ kind, card
   const testId = card ? `role-card-${card.code}` : 'role-card-unassigned';
 
   return (
-    <div className="ms-role-card" data-testid={testId}>
+    <div className={`ms-role-card${complete ? ' ms-role-card--done' : ''}`} data-testid={testId}>
       <div className="ms-role-card-head">
+        <span className="ms-role-card-icon" aria-hidden="true">
+          <IonIcon icon={kind === 'assigned' ? briefcaseOutline : flagOutline} />
+        </span>
         <span className="ms-role-card-kind">
           {t(kind === 'assigned' ? 'mySkills.assignedRole' : 'mySkills.targetRole')}
         </span>

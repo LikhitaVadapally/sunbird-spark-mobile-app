@@ -57,6 +57,9 @@ describe('CourseSkills', () => {
     expect(screen.getAllByTestId('check-icon')).toHaveLength(1);
     expect(screen.getByText('Hand Hygiene').closest('li')).toHaveAttribute('data-held', 'true');
     expect(screen.getByText('Sterile field').closest('li')).toHaveAttribute('data-held', 'false');
+    // Not-yet-held skills get a dot in the same slot, so every item lines up.
+    expect(screen.getByText('Sterile field').closest('li')?.querySelector('.cp-skill-dot')).not.toBeNull();
+    expect(screen.getByText('Hand Hygiene').closest('li')?.querySelector('.cp-skill-dot')).toBeNull();
   });
 
   // Codes are matched as codes: all editors save codes, so no name-to-code matching.

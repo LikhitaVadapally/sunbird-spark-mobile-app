@@ -3,7 +3,7 @@ import { IonAccordion, IonAccordionGroup, IonItem, IonLabel } from '@ionic/react
 import type { LPTFunction } from './lpTFunction';
 import type { LearningPathModel, LevelProgressInfo, LevelStatusKey, ProgressInfo } from '../../types/learningPathTypes';
 import type { ViewerSummaryRecord } from '../../types/viewerServiceTypes';
-import { computeCourseProgress } from '../../services/learningPath/learningPathProgress';
+import { computeCourseProgress, courseEntryLeaf } from '../../services/learningPath/learningPathProgress';
 import LPStatusBadge from './LPStatusBadge';
 import LPCourseRow from './LPCourseRow';
 import { skillName as resolveName } from '../../services/skill/skillTree';
@@ -33,6 +33,8 @@ interface LPLedgerProps {
   heldCodes?: ReadonlySet<string>;
   /** Display name for a skill code; defaults to the mapper's de-slugged label. */
   skillName?: (code: string) => string;
+  /** Defaults to `true`. When `false`, a locked level's courses read "Enrol to start" rather than "Locked". */
+  isEnrolled?: boolean;
   t: LPTFunction;
 }
 
@@ -65,6 +67,7 @@ export const LPLedger: React.FC<LPLedgerProps> = ({
   onOpenCourse,
   heldCodes,
   skillName,
+  isEnrolled = true,
   t,
 }) => {
   return (
@@ -93,7 +96,8 @@ export const LPLedger: React.FC<LPLedgerProps> = ({
           const status = levelStatuses[i];
           const locked = status === 'locked';
           return (
-            <IonAccordion key={level.identifier} value={level.identifier} disabled={locked}>
+            // A locked level still opens, so the learner can see which courses it holds (portal aa392395).
+            <IonAccordion key={level.identifier} value={level.identifier}>
               <IonItem
                 slot="header"
                 className={`lp-ledger-level-header${locked ? ' lp-ledger-level-header--locked' : ''}`}
@@ -121,12 +125,13 @@ export const LPLedger: React.FC<LPLedgerProps> = ({
                       <LPCourseRow
                         key={course.identifier}
                         course={course}
-                        status={courseProgress.status}
+                        status={locked ? 'locked' : courseProgress.status}
+                        {...(locked && !isEnrolled ? { lockedLabel: t('learningPath.enrolToStart') } : {})}
                         completed={courseProgress.completed}
                         total={courseProgress.total}
                         pct={courseProgress.pct}
                         isOptional={courseProgress.optional}
-                        onClick={() => onOpenCourse(course.identifier, course.leafIds[0] ?? '')}
+                        onClick={() => onOpenCourse(course.identifier, courseEntryLeaf(course, summaryByCollectionId, pathSummary))}
                         t={t}
                       />
                     );
@@ -148,9 +153,11 @@ export const LPLedger: React.FC<LPLedgerProps> = ({
                     })}
                   </div>
                 )}
-                <button type="button" className="lp-ledger-open-level-btn" onClick={() => onOpenLevel(level.identifier)}>
-                  {t('learningPath.openLevelDetail')} →
-                </button>
+                {!locked && (
+                  <button type="button" className="lp-ledger-open-level-btn" onClick={() => onOpenLevel(level.identifier)}>
+                    {t('learningPath.openLevelDetail')} →
+                  </button>
+                )}
               </div>
             </IonAccordion>
           );

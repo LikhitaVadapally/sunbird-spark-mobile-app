@@ -25,6 +25,8 @@ import Avatar from 'react-avatar';
 import { useUser } from '../hooks/useUser';
 import { useUserEnrollmentList } from '../hooks/useUserEnrollment';
 import { useUserCertificates } from '../hooks/useUserCertificates';
+import { useViewerSummary } from '../hooks/useViewerSummary';
+import { sumOf, tallyLearning } from '../services/learningPath/learningTally';
 import useImpression from '../hooks/useImpression';
 import { networkService } from '../services/network/networkService';
 import { syncService } from '../services/sync/SyncService';
@@ -85,17 +87,9 @@ const ProfilePage: React.FC = () => {
   const mountedRef = useRef(true);
   useEffect(() => () => { mountedRef.current = false; }, []);
 
-  const totalCourses = courses.length;
-
-  const inProgressCount = useMemo(
-    () => courses.filter(c => c.status === 1 && (c.completionPercentage ?? 0) < 100).length,
-    [courses]
-  );
-
-  const completedCount = useMemo(
-    () => courses.filter(c => c.status === 2 || (c.completionPercentage ?? 0) >= 100).length,
-    [courses]
-  );
+  // Each course and path once, a path's progress from Viewer - same counting as Home.
+  const { data: viewerSummaryRecords = [] } = useViewerSummary();
+  const tally = useMemo(() => tallyLearning(courses, viewerSummaryRecords), [courses, viewerSummaryRecords]);
 
   const certificatesEarned: number = _.size(_.get(certData, 'data', []));
 
@@ -215,10 +209,11 @@ const ProfilePage: React.FC = () => {
 
           {/* Stats Grid — reuses the same component as HomePage */}
           <LearningStatsGrid
-            totalCourses={totalCourses}
-            coursesInProgress={inProgressCount}
-            coursesCompleted={completedCount}
+            totalCourses={sumOf(tally.total)}
+            coursesInProgress={sumOf(tally.inProgress)}
+            coursesCompleted={sumOf(tally.completed)}
             certificationsEarned={certificatesEarned}
+            splits={tally}
           />
 
           {/* Action Items */}

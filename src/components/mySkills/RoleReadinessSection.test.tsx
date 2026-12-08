@@ -5,6 +5,7 @@ import type { CompetencyFrameworkMeta, Recommendation, RoleGap, SkillGap } from 
 
 vi.mock('@ionic/react', () => ({
   IonToast: ({ isOpen, message }: any) => (isOpen ? <div data-testid="ion-toast">{message}</div> : null),
+  IonIcon: () => <span data-testid="ion-icon" />,
 }));
 vi.mock('./RoleReadiness.css', () => ({}));
 
@@ -22,7 +23,13 @@ const meta: CompetencyFrameworkMeta = {
 vi.mock('../../hooks/useSkillProfile', () => ({
   useSkillProfile: () => ({ skills: [] }),
   useSkillFrameworks: (ids: string[]) => ({ metas: ids.includes('fw') ? { fw: meta } : {} }),
+  // The role framework's own names; empty unless a test sets them.
+  useSkillLabels: () => ({
+    labelOf: (code: string) => (roleLabels[code] ? { name: roleLabels[code], resolved: true } : { name: code, resolved: false }),
+    isLoading: false,
+  }),
 }));
+let roleLabels: Record<string, string> = {};
 
 const roleGap = (role: string, over: Partial<RoleGap> = {}): RoleGap => ({
   role,
@@ -61,6 +68,7 @@ beforeEach(() => {
     isError: false,
   };
   recommendation = undefined;
+  roleLabels = {};
 });
 
 describe('RoleReadinessSection', () => {
@@ -73,6 +81,24 @@ describe('RoleReadinessSection', () => {
     expect(within(screen.getByTestId('role-card-icu-nurse-held')).getByText('Skill a')).toBeInTheDocument();
     expect(within(screen.getByTestId('role-card-officer')).getByText('Skill c')).toBeInTheDocument();
     expect(screen.queryByTestId('remove-role-icu-nurse')).not.toBeInTheDocument();
+  });
+
+  // The role's framework may be one the learner has nothing in, so the page's names miss it.
+  it('names a role skill from the role\'s own framework first', () => {
+    roleLabels = { c: 'Charting' };
+    renderSection();
+    expect(within(screen.getByTestId('role-card-officer')).getByText('Charting')).toBeInTheDocument();
+    expect(within(screen.getByTestId('role-card-icu-nurse')).getByText('Skill b')).toBeInTheDocument();
+  });
+
+  // Same as "Skills you could gain next": one scrolling row, opened into a list by "View all".
+  it('scrolls the role cards in one row until View all stacks them', () => {
+    renderSection();
+    const cards = screen.getByTestId('role-cards');
+    expect(cards).toHaveClass('ms-roles-row');
+    fireEvent.click(screen.getByTestId('role-cards-toggle'));
+    expect(cards).toHaveClass('ms-roles-list');
+    expect(screen.getByTestId('role-cards-toggle')).toHaveTextContent('mySkills.viewLess');
   });
 
   it('adds a target from the live roles not already held', () => {

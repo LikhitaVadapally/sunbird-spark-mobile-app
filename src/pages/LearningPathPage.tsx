@@ -153,6 +153,8 @@ const LearningPathPage: React.FC = () => {
                         ? undefined
                         : { held: pathSkills.summary.held, total: pathSkills.summary.total }
                     }
+                    role={pathSkills.isLoading ? undefined : pathSkills.role}
+                    skillName={pathSkills.name}
                     t={t}
                   />
                   <LPLedger
@@ -171,11 +173,13 @@ const LearningPathPage: React.FC = () => {
                     onOpenCourse={openCourse}
                     heldCodes={pathSkills.heldCodes}
                     skillName={pathSkills.name}
+                    isEnrolled={lp.enrollment.isEnrolled}
                     t={t}
                   />
                   <LPCertificateCard
                     unlocked={lp.certificateUnlocked}
                     certPreviewUrl={lp.enrollment.certPreviewUrl}
+                    hasCertificate={lp.enrollment.hasCertTemplate}
                     onView={() => setIsCertPreviewOpen(true)}
                     onViewSummary={goComplete}
                     t={t}

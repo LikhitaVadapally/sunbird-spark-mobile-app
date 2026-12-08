@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computePathSkills } from './pathSkillStatus';
+import { computePathSkills, computeRoleReadiness } from './pathSkillStatus';
 import type { LearningPathModel, LPCourseNode } from '../../types/learningPathTypes';
 
 const course = (id: string, codes: string[]): LPCourseNode => ({
@@ -40,5 +40,17 @@ describe('computePathSkills', () => {
   it('lists held skills before pending ones', () => {
     const r = computePathSkills(m, new Set(['iv-administration']), new Set());
     expect(r.skills[0]).toEqual({ code: 'iv-administration', state: 'held' });
+  });
+});
+
+describe('computeRoleReadiness', () => {
+  it('is undefined while the role has no skills mapped', () => {
+    expect(computeRoleReadiness(undefined, new Set(['a']), ['a'])).toBeUndefined();
+    expect(computeRoleReadiness([], new Set(['a']), ['a'])).toBeUndefined();
+  });
+
+  it('counts required skills held from any source, and flags ones the path does not teach', () => {
+    const r = computeRoleReadiness(['a', 'b', 'c', 'd'], new Set(['a', 'd']), ['a', 'b']);
+    expect(r).toEqual({ held: 2, required: 4, readiness: 50, notTaught: ['c'] });
   });
 });

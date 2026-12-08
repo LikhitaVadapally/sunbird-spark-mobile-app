@@ -13,6 +13,7 @@ import MySkillsHero from '../components/mySkills/MySkillsHero';
 import MySkillsControls from '../components/mySkills/MySkillsControls';
 import SkillInsights from '../components/mySkills/SkillInsights';
 import SkillSuggestionRow from '../components/mySkills/SkillSuggestionRow';
+import { useSkillLabels } from '../hooks/useSkillProfile';
 import SkillCard from '../components/mySkills/SkillCard';
 import SkillPathAccordion from '../components/mySkills/SkillPathAccordion';
 import { EmptyResult, ProfileErrorBanner, SkillCardSkeletons } from '../components/mySkills/MySkillsStates';
@@ -70,6 +71,17 @@ const MySkillsPage: React.FC = () => {
 
   const enrolledPathIds = useMemo(() => entries.map((entry) => entry.path.pathId), [entries]);
   const { suggestions } = useSkillSuggestions(summaries, enrolledPathIds, heldCodes);
+  // A suggested path may use a framework the learner has no skills or paths in yet, so the page's
+  // names may not cover it: load its framework's names and try them first (portal `12e7ff68`).
+  const suggestionFrameworkIds = useMemo(
+    () => [...new Set(suggestions.map((s) => s.frameworkId).filter((id): id is string => Boolean(id)))],
+    [suggestions]
+  );
+  const { labelOf: suggestionLabelOf } = useSkillLabels(suggestionFrameworkIds);
+  const suggestionNameOf = (code: string, frameworkId?: string) => {
+    const own = suggestionLabelOf(code, frameworkId);
+    return own.resolved ? own.name : nameOf(code, frameworkId);
+  };
 
   const groupOptions = useMemo(
     () =>
@@ -165,16 +177,14 @@ const MySkillsPage: React.FC = () => {
             <button type="button" onClick={handleBack} className="lp-page-icon-btn" aria-label={t('back')}>
               <BackIcon />
             </button>
+            <h1 className="ms-header-title">{t('mySkills.title')}</h1>
           </div>
         </IonToolbar>
       </IonHeader>
 
       <IonContent fullscreen>
         <main id="main-content">
-          <div className="ms-title-section">
-            <h1 className="ms-title">{t('mySkills.title')}</h1>
-            <p className="ms-subtitle">{t('mySkills.subtitle')}</p>
-          </div>
+          <p className="ms-intro">{t('mySkills.subtitle')}</p>
 
           {isLoading && <PageLoader message={t('loading')} fullPage={false} />}
           {!isLoading && isError && <PageLoader error={t('mySkills.errorLoading')} onRetry={refetch} fullPage={false} />}
@@ -199,7 +209,7 @@ const MySkillsPage: React.FC = () => {
               {!labelsLoading && (
                 <SkillSuggestionRow
                   suggestions={suggestions}
-                  nameOf={(code) => nameOf(code)}
+                  nameOf={suggestionNameOf}
                   onSelect={handleSelectSuggestion}
                   t={t}
                 />

@@ -18,6 +18,8 @@ interface LPCourseRowProps {
    */
   isOptional?: boolean;
   onClick?: () => void;
+  /** Shown instead of the "Locked" badge on a locked row - e.g. "Enrol to start" before the learner joins. */
+  lockedLabel?: string;
   t: LPTFunction;
 }
 
@@ -38,6 +40,7 @@ export const LPCourseRow: React.FC<LPCourseRowProps> = ({
   pct,
   isOptional = false,
   onClick,
+  lockedLabel,
   t,
 }) => {
   const resolvedTotal = total ?? (course.leafIds.length || course.leafNodesCount || 0);
@@ -70,7 +73,11 @@ export const LPCourseRow: React.FC<LPCourseRowProps> = ({
       </div>
       <div className="lp-course-row-progress">
         {!disabled && ctaKey && <span className="lp-course-row-cta">{t(ctaKey)}</span>}
-        <LPStatusBadge status={status} t={t} />
+        {disabled && lockedLabel ? (
+          <span className="lp-course-row-locked-label">{lockedLabel}</span>
+        ) : (
+          <LPStatusBadge status={status} t={t} />
+        )}
       </div>
     </div>
   );

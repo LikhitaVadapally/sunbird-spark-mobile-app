@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { IonAlert, IonFooter, IonModal, IonToolbar, useIonRouter } from '@ionic/react';
+import { IonAlert, IonFooter, IonModal, IonPage, IonToolbar, useIonRouter } from '@ionic/react';
 import { useParams, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useAutoAdvanceContent } from '../hooks/useAutoAdvanceContent';
+import { pathLeavesInOrder, type PathLeaf } from '../services/learningPath/learningPathProgress';
 import { useLearningPath } from '../hooks/useLearningPath';
 import CollectionContentPlayer from '../components/collection/CollectionContentPlayer';
 import LPCourseUnitTree from '../components/learningPath/LPCourseUnitTree';
@@ -55,15 +57,43 @@ const LearningPathPlayerPage: React.FC = () => {
 
   const leafIds = owning?.course.leafIds ?? [];
   const currentIndex = leafIds.indexOf(contentId);
-  const prevLeaf = currentIndex > 0 ? leafIds[currentIndex - 1] : undefined;
-  const nextLeaf = currentIndex >= 0 && currentIndex < leafIds.length - 1 ? leafIds[currentIndex + 1] : undefined;
 
-  const buildContentUrl = (leafId: string) =>
+  // The whole path in reading order, so Next on a course's last leaf carries on into the next
+  // course (and the next Level once it unlocks) instead of stopping at a dead end. A leaf outside
+  // that order - the prior/outcome assessment, or a waived course - steps within its own course.
+  const pathLeaves = useMemo(
+    () => pathLeavesInOrder(lp.model, lp.summaryByCollectionId, lp.pathSummary, lp.levelStatuses),
+    [lp.model, lp.summaryByCollectionId, lp.pathSummary, lp.levelStatuses]
+  );
+  const at = pathLeaves.findIndex((l) => l.contentId === contentId && l.courseId === courseId);
+  const inCourse = (leaf: string | undefined): PathLeaf | undefined => (leaf ? { courseId, contentId: leaf } : undefined);
+  const prevLeaf = at >= 0 ? pathLeaves[at - 1] : inCourse(currentIndex > 0 ? leafIds[currentIndex - 1] : undefined);
+  const nextLeaf =
+    at >= 0
+      ? pathLeaves[at + 1]
+      : inCourse(currentIndex >= 0 && currentIndex < leafIds.length - 1 ? leafIds[currentIndex + 1] : undefined);
+
+  const buildContentUrl = (leaf: PathLeaf) =>
     contextIdParam
-      ? `/learning-path/${pathId}/batch/${contextIdParam}/course/${courseId}/content/${leafId}`
-      : `/learning-path/${pathId}/course/${courseId}/content/${leafId}`;
+      ? `/learning-path/${pathId}/batch/${contextIdParam}/course/${leaf.courseId}/content/${leaf.contentId}`
+      : `/learning-path/${pathId}/course/${leaf.courseId}/content/${leaf.contentId}`;
 
-  const goToLeaf = (leafId: string) => router.push(buildContentUrl(leafId), 'forward', 'push');
+  // Replace, not push: moving between items keeps ONE player screen, so Back goes to the path page.
+  // Stacking a screen per item (Next, auto-advance, the contents sheet) left Back on a phone
+  // landing on a URL whose screen Ionic had already dropped - a blank page.
+  const goToLeaf = (leaf: PathLeaf) => router.push(buildContentUrl(leaf), 'none', 'replace');
+
+  const currentContentStatus = lp.pathSummary?.contentStatus?.[contentId];
+
+  // Finishing an item moves the learner on, as on the portal; only on the change to complete, so
+  // reopening a finished item to review it does not bounce forward.
+  useAutoAdvanceContent({
+    contentId,
+    status: currentContentStatus,
+    nextContentId: nextLeaf?.contentId,
+    onAdvance: () => nextLeaf && goToLeaf(nextLeaf),
+    enabled: lp.enrollment.isEnrolled,
+  });
 
   const handleClose = () => {
     if (location.state?.parentRoute) {
@@ -87,8 +117,6 @@ const LearningPathPlayerPage: React.FC = () => {
       : owning.course.name
     : '';
 
-  const currentContentStatus = lp.pathSummary?.contentStatus?.[contentId];
-
   if (!lp.isLoading && !lp.enrollment.isEnrolled) {
     return (
       <IonAlert
@@ -106,8 +134,9 @@ const LearningPathPlayerPage: React.FC = () => {
   }
 
   return (
-    <div className="lp-player-page">
+    <IonPage className="lp-player-page">
       <CollectionContentPlayer
+        embedded
         contentId={contentId}
         onClose={handleClose}
         collectionId={courseId}
@@ -175,14 +204,7 @@ const LearningPathPlayerPage: React.FC = () => {
                       activeContentId={course.identifier === courseId ? contentId : undefined}
                       onSelectLeaf={(leafId) => {
                         setIsRailOpen(false);
-                        if (course.identifier === courseId) {
-                          goToLeaf(leafId);
-                        } else {
-                          const base = contextIdParam
-                            ? `/learning-path/${pathId}/batch/${contextIdParam}/course/${course.identifier}/content/${leafId}`
-                            : `/learning-path/${pathId}/course/${course.identifier}/content/${leafId}`;
-                          router.push(base, 'forward', 'push');
-                        }
+                        goToLeaf({ courseId: course.identifier, contentId: leafId });
                       }}
                     />
                   )}
@@ -190,10 +212,10 @@ const LearningPathPlayerPage: React.FC = () => {
               ))}
             </div>
           ))}
-          <LPCertificateCard unlocked={lp.certificateUnlocked} certPreviewUrl={lp.enrollment.certPreviewUrl} t={t} />
+          <LPCertificateCard unlocked={lp.certificateUnlocked} hasCertificate={lp.enrollment.hasCertTemplate} certPreviewUrl={lp.enrollment.certPreviewUrl} t={t} />
         </div>
       </IonModal>
-    </div>
+    </IonPage>
   );
 };
 

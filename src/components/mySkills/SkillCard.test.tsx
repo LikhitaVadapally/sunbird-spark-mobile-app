@@ -77,19 +77,38 @@ describe('SkillCard', () => {
   });
 
   // The header already says "Course · 2 Sep": the row says only what it does not.
-  it('does not repeat the source or date the header already shows', () => {
+  // Every row carries its own kind and date, so an unnamed source never shows as a bare "Course".
+  it('labels every evidence row with its kind and date, even when the source has no name', () => {
     const entry: MySkillEntry = {
       ...gained,
       evidence: [
         { evidenceId: 'e1', sourceType: 'COURSE', sourceId: 'do_c', sourceName: 'usf skill test', occurredOn: gained.gainedAt, revoked: false },
+        { evidenceId: 'e2', sourceType: 'COURSE', sourceId: 'do_unknown', occurredOn: gained.gainedAt, revoked: false },
       ],
     };
     render(<SkillCard entry={entry} label={label} isExpanded onToggle={vi.fn()} onOpenPath={vi.fn()} t={t} />);
-    expect(screen.getByText('usf skill test')).toBeInTheDocument();
-    expect(screen.queryAllByText('mySkills.source.course')).toHaveLength(1);
-    expect(screen.getByTestId('skill-evidence')).not.toHaveTextContent(
-      new Date(gained.gainedAt ?? 0).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })
-    );
+    const date = new Date(gained.gainedAt ?? 0).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
+    const rows = screen.getByTestId('skill-evidence').querySelectorAll('li');
+    expect(rows).toHaveLength(2);
+    rows.forEach((row) => {
+      expect(row).toHaveTextContent('mySkills.source.course');
+      expect(row).toHaveTextContent(date);
+    });
+    expect(rows[0]).toHaveTextContent('usf skill test');
+    expect(rows[1]).not.toHaveTextContent('do_unknown');
+  });
+
+  it('names a path that proved the skill by its own link, not "in" itself', () => {
+    const onOpenPath = vi.fn();
+    const icu = { pathId: 'do_lp', pathName: 'ICU Induction' };
+    const entry: MySkillEntry = {
+      ...gained,
+      evidence: [{ evidenceId: 'e1', sourceType: 'LEARNING_PATH', sourceId: 'do_lp', sourcePath: icu, revoked: false }],
+    };
+    render(<SkillCard entry={entry} label={label} isExpanded onToggle={vi.fn()} onOpenPath={onOpenPath} t={t} />);
+    expect(screen.queryByTestId('skill-evidence-path')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('ICU Induction'));
+    expect(onOpenPath).toHaveBeenCalledWith(icu);
   });
 
   it('lists the paths a pending skill is still to do in', () => {

@@ -35,6 +35,7 @@ import CollectionCard from '../components/content/CollectionCard';
 import ResourceCard from '../components/content/ResourceCard';
 import useImpression from '../hooks/useImpression';
 import { parseCourseContextId } from '../services/viewer/summaryMapper';
+import { sumOf, tallyLearning } from '../services/learningPath/learningTally';
 import { applyLearningPathProgress } from '../utils/applyLearningPathProgress';
 import { useViewerSummary } from '../hooks/useViewerSummary';
 
@@ -207,8 +208,10 @@ const HomePage: React.FC = () => {
 
   // Stats computation
   
-  const coursesInProgress = _.filter(enrolledCourses, c => (c.status === 1)).length;
-  const coursesCompleted = _.filter(enrolledCourses, { status: 2 }).length;
+  // Each course and path once, a path's progress from Viewer (same counting as the profile tiles).
+  const tally = tallyLearning(_.get(enrollmentData, 'data.courses', []), viewerSummaryRecords);
+  const coursesInProgress = sumOf(tally.inProgress);
+  const coursesCompleted = sumOf(tally.completed);
   const enrolledCourseIds = _.compact(_.map(enrolledCourses, c => c.collectionId || c.courseId));
 
   return (
@@ -252,6 +255,7 @@ const HomePage: React.FC = () => {
                   coursesInProgress={coursesInProgress}
                   coursesCompleted={coursesCompleted}
                   certificationsEarned={certificationsEarned}
+                  splits={tally}
                 />
                 <ContinueLearningCard courses={enrolledCourses} />
                 {coursesInProgress !== 1 && (

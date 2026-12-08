@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  courseEntryLeaf,
+  pathLeavesInOrder,
   computeCourseProgress,
   computeLevelProgress,
   computePathProgress,
@@ -16,6 +18,7 @@ import { LP_HIERARCHY_WITH_ASSESSMENTS } from './__fixtures__/lpHierarchyWithAss
 import { LP_HIERARCHY_NO_ASSESSMENTS } from './__fixtures__/lpHierarchyNoAssessments.fixture';
 import type { LPCourseNode, LevelProgressInfo } from '../../types/learningPathTypes';
 import type { ViewerSummaryRecord } from '../../types/viewerServiceTypes';
+import type { LearningPathModel } from '../../types/learningPathTypes';
 
 function record(overrides: Partial<ViewerSummaryRecord>): ViewerSummaryRecord {
   return {
@@ -328,5 +331,39 @@ describe('progress helpers against LP_HIERARCHY_WITH_ASSESSMENTS', () => {
     expect(fullModel.levels).toHaveLength(1);
     expect(isOutcomeUnlocked([{ pct: 100, completed: 1, total: 1, doneCourses: 1 }])).toBe(true);
     expect(isOutcomeUnlocked([{ pct: 0, completed: 0, total: 1, doneCourses: 0 }])).toBe(false);
+  });
+});
+
+describe('courseEntryLeaf', () => {
+  const c = { identifier: 'c', name: 'C', leafNodesCount: 3, leafIds: ['a', 'b', 'c'], skills: [], skillCodes: [], isAssessmentCourse: false };
+  const summary = (contentStatus: Record<string, number>) => ({ contentStatus }) as unknown as ViewerSummaryRecord;
+
+  it('opens at the first unfinished item', () => {
+    expect(courseEntryLeaf(c, new Map(), summary({ a: 2, b: 1 }))).toBe('b');
+  });
+
+  it('opens at the first item once everything is done, and before anything is started', () => {
+    expect(courseEntryLeaf(c, new Map(), summary({ a: 2, b: 2, c: 2 }))).toBe('a');
+    expect(courseEntryLeaf(c, new Map(), undefined)).toBe('a');
+  });
+});
+
+describe('pathLeavesInOrder', () => {
+  const course = (id: string, leafIds: string[]) => ({ identifier: id, name: id, leafNodesCount: leafIds.length, leafIds, skills: [], skillCodes: [], isAssessmentCourse: false });
+  const model = {
+    identifier: 'lp', name: 'LP', policy: 'Fixed', allSkills: [], allSkillCodes: [], courseTotal: 3, leafTotal: 4,
+    levels: [
+      { identifier: 'l1', name: 'L1', index: 0, skills: [], skillCodes: [], courses: [course('c1', ['a', 'b']), course('c2', ['c'])] },
+      { identifier: 'l2', name: 'L2', index: 1, skills: [], skillCodes: [], courses: [course('c3', ['d'])] },
+    ],
+  } as unknown as LearningPathModel;
+
+  it('lists every leaf of the open Levels in reading order', () => {
+    expect(pathLeavesInOrder(model, new Map(), undefined, ['active', 'active']).map((l) => l.contentId)).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('leaves out locked Levels and courses a prior assessment waived', () => {
+    const waived = { contentStatus: {}, optionalNodes: ['c2'] } as unknown as ViewerSummaryRecord;
+    expect(pathLeavesInOrder(model, new Map(), waived, ['active', 'locked']).map((l) => l.contentId)).toEqual(['a', 'b']);
   });
 });

@@ -5,7 +5,8 @@ import type { LPTFunction } from '../learningPath/lpTFunction';
 interface SkillSuggestionRowProps {
   suggestions: SkillSuggestion[];
   /** Display name for a skill code. */
-  nameOf: (code: string) => string;
+  /** Names a skill code, preferring the given framework (the suggested path's own). */
+  nameOf: (code: string, frameworkId?: string) => string;
   onSelect: (suggestion: SkillSuggestion) => void;
   t: LPTFunction;
 }
@@ -20,9 +21,13 @@ export const SkillSuggestionRow: React.FC<SkillSuggestionRowProps> = ({ suggesti
   if (suggestions.length === 0) return null;
   return (
     <div className="ms-suggestions-section" data-testid="skill-suggestion-row">
-      <h2 className="lp-section-title">{t('mySkills.suggestionsTitle')}</h2>
-      <p className="ms-suggestions-subtitle">{t('mySkills.suggestionsSubtitle')}</p>
-      <div className="ms-suggestions-scroll content-carousel-scroll">
+      <div className="ms-section-head">
+        <div className="ms-section-head-text">
+          <h2 className="ms-section-title">{t('mySkills.suggestionsTitle')}</h2>
+          <p className="ms-section-subtitle">{t('mySkills.suggestionsSubtitle')}</p>
+        </div>
+      </div>
+      <div className="ms-suggestions-scroll">
         {suggestions.map((suggestion) => {
           const preview = suggestion.newSkills.slice(0, CHIP_PREVIEW_COUNT);
           const extra = suggestion.newSkills.length - preview.length;
@@ -48,7 +53,7 @@ export const SkillSuggestionRow: React.FC<SkillSuggestionRowProps> = ({ suggesti
               <span className="ms-suggestion-card-chips">
                 {preview.map((code) => (
                   <span key={code} className="lp-skill-chip lp-skill-chip--pending">
-                    {nameOf(code)}
+                    {nameOf(code, suggestion.frameworkId)}
                   </span>
                 ))}
                 {extra > 0 && <span className="ms-suggestion-card-more">{t('mySkills.moreSkills', { count: extra })}</span>}

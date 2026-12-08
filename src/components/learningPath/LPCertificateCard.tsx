@@ -3,6 +3,8 @@ import type { LPTFunction } from './lpTFunction';
 
 interface LPCertificateCardProps {
   unlocked: boolean;
+  /** Whether the path's batch has a certificate template; undefined while it's still being read. */
+  hasCertificate?: boolean;
   certPreviewUrl?: string;
   onView?: () => void;
   /** Shown alongside the certificate preview action once unlocked — opens the Path Completion summary screen. */
@@ -10,8 +12,32 @@ interface LPCertificateCardProps {
   t: LPTFunction;
 }
 
-/** Locked/unlocked certificate card shown below the ledger on the Overview screen. */
-export const LPCertificateCard: React.FC<LPCertificateCardProps> = ({ unlocked, certPreviewUrl, onView, onViewSummary, t }) => {
+/**
+ * Locked/unlocked certificate card shown below the ledger on the Overview screen.
+ * Hidden until the batch is read; says so when the batch has no certificate template
+ * (still offering the completion summary once the path is done).
+ */
+export const LPCertificateCard: React.FC<LPCertificateCardProps> = ({ unlocked, hasCertificate, certPreviewUrl, onView, onViewSummary, t }) => {
+  if (hasCertificate === undefined) return null;
+
+  if (!hasCertificate) {
+    return (
+      <div className="lp-cert-card lp-cert-card--none" data-testid="lp-cert-card-none">
+        <div className="lp-cert-card-body">
+          <span className="lp-cert-card-title">{t('learningPath.certificate')}</span>
+          <span className="lp-cert-card-subtitle">{t('learningPath.noCertificate')}</span>
+        </div>
+        {unlocked && onViewSummary && (
+          <div className="lp-cert-card-actions">
+            <button type="button" className="lp-cert-card-summary-btn" onClick={onViewSummary}>
+              {t('learningPath.viewCompletionSummary')}
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className={`lp-cert-card${unlocked ? ' lp-cert-card--unlocked' : ''}`}>
       <div className="lp-cert-card-icon" aria-hidden="true">

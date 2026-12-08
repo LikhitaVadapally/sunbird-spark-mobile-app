@@ -53,13 +53,13 @@ describe('MySkillsControls', () => {
     expect(props.onViewChange).toHaveBeenCalledWith('paths');
   });
 
-  it('reports search input and status / group chip taps', () => {
+  it('reports search input, status chip taps and the group picked from the dropdown', () => {
     const props = renderControls();
     fireEvent.change(screen.getByPlaceholderText('mySkills.searchPlaceholder'), { target: { value: 'hyg' } });
     expect(props.onQueryChange).toHaveBeenCalledWith('hyg');
     fireEvent.click(screen.getByText('Gained'));
     expect(props.onFilterChange).toHaveBeenCalledWith('gained');
-    fireEvent.click(screen.getByText('Infection Prevention'));
+    fireEvent.change(screen.getByTestId('ms-group-filter'), { target: { value: 'Infection Prevention' } });
     expect(props.onGroupChange).toHaveBeenCalledWith('Infection Prevention');
   });
 

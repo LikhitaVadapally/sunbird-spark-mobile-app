@@ -1,23 +1,37 @@
 @import './LearningPathPage.css';
 
+/*
+ * The route's page is this IonPage (Ionic gives it `position: absolute; inset: 0`
+ * and hides it when the learner moves to the next item). The content player is
+ * rendered `embedded` - a plain box, not a second IonPage: Ionic keeps the
+ * IonPage that registered LAST as the route's page, so a nested one took over
+ * and this screen was never hidden on Next (seen on a phone: the next item
+ * opened off-screen below a blank player).
+ *
+ * The Prev/crumb/Next bar is pinned to the bottom, and the player ends above
+ * it so it covers none of the content. Before, the bar sat at the top under
+ * the player and could not be seen at all.
+ */
 .lp-player-page {
-  position: relative;
-  height: 100%;
-  width: 100%;
+  --lp-player-footer-height: calc(56px + var(--ion-safe-area-bottom, 0px));
 }
 
-/*
- * CollectionContentPlayer mounts its own <IonPage> (Ionic gives every
- * ion-page an implicit `position: absolute; inset: 0`), nested here inside
- * .lp-player-page alongside this page's own <IonFooter>. Positioned
- * elements always paint above static siblings regardless of DOM order, so
- * without this the fullscreen player silently covers the Prev/crumb/Next
- * bar - it's still mounted, just invisible/untappable underneath. Pin the
- * footer to its own stacking context above it.
- */
+.lp-player-page > .cp-fullscreen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: var(--lp-player-footer-height);
+  display: flex;
+  flex-direction: column;
+}
+
 .lp-player-footer {
-  position: relative;
-  z-index: 20;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 200;
 }
 
 .lp-player-footer-toolbar {

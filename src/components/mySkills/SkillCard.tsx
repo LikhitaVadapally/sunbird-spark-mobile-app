@@ -2,6 +2,7 @@ import React from 'react';
 import { IonIcon } from '@ionic/react';
 import { checkmark, chevronDownOutline, lockClosedOutline } from 'ionicons/icons';
 import { toSourceKind } from '../../services/skill/mySkills';
+import { alsoTaughtIn } from '../../services/skill/evidenceSources';
 import type { MySkillEntry, SkillPathRef, SkillSourceKind } from '../../services/skill/mySkills';
 import type { SkillLabel } from '../../services/skill';
 import type { SkillEvidence } from '../../types/skillServiceTypes';
@@ -23,27 +24,39 @@ function formatSkillDate(ms: number | undefined): string {
 
 /**
  * What to call an evidence source. A content id means nothing to a learner, so an unnamed one is
- * left out; an outside certificate's id is its certificate number, so that one stays. A path's own
- * name is not repeated here - the path line below already shows it.
+ * left out; an outside certificate's id is its certificate number, so that one stays.
  */
 function evidenceName(ev: SkillEvidence): string | undefined {
-  if (ev.sourcePath && ev.sourcePath.pathId === ev.sourceId) return undefined;
   if (ev.sourceName) return ev.sourceName;
   return toSourceKind(ev.sourceType) === 'external' && ev.sourceId ? ev.sourceId : undefined;
 }
 
 /**
- * One evidence row, minus what the card header already says. The header shows the skill's source
- * and date, so a row repeats them only where they differ - which happens when several pieces of
- * evidence back one skill. A row with nothing else to show keeps its kind.
+ * One evidence row as three short lines: what it was and when ("COURSE · 01 Dec 2026"), its name,
+ * and the enrolled path it was earned in. Every row carries its own kind and date, so a row never
+ * reduces to a bare "Course" with nothing after it. A path that proved the skill itself is named
+ * by its own link rather than "in <the same path>".
  */
-function evidenceRow(ev: SkillEvidence, entry: MySkillEntry): { kind?: SkillSourceKind; name?: string; date?: string } {
+function evidenceRow(ev: SkillEvidence): {
+  kind: SkillSourceKind;
+  name?: string;
+  date?: string;
+  /** The path the row links to as its name (the path proved the skill itself). */
+  selfPath?: SkillPathRef;
+  /** The enrolled path a course or assessment sat in. */
+  inPath?: SkillPathRef;
+} {
   const kind = toSourceKind(ev.sourceType);
-  const name = evidenceName(ev);
   const date = formatSkillDate(ev.occurredOn);
-  const showDate = Boolean(date) && date !== formatSkillDate(entry.gainedAt);
-  const showKind = kind !== entry.source || (!name && !showDate && !ev.sourcePath);
-  return { ...(showKind ? { kind } : {}), ...(name ? { name } : {}), ...(showDate ? { date } : {}) };
+  const isSelf = Boolean(ev.sourcePath && ev.sourcePath.pathId === ev.sourceId);
+  const name = isSelf ? undefined : evidenceName(ev);
+  return {
+    kind,
+    ...(name ? { name } : {}),
+    ...(date ? { date } : {}),
+    ...(isSelf && ev.sourcePath ? { selfPath: ev.sourcePath } : {}),
+    ...(!isSelf && ev.sourcePath ? { inPath: ev.sourcePath } : {}),
+  };
 }
 
 const Dot: React.FC = () => <span className="ms-skill-card-dot" aria-hidden="true">·</span>;
@@ -129,27 +142,39 @@ export const SkillCard: React.FC<SkillCardProps> = ({ entry, label, isExpanded, 
                 ) : (
                   <ul className="ms-skill-card-evidence">
                     {evidence.map((ev) => {
-                      const row = evidenceRow(ev, entry);
-                      const earnedIn = ev.sourcePath;
+                      const row = evidenceRow(ev);
                       return (
-                        <li key={ev.evidenceId}>
-                          <div className="ms-skill-card-evidence-row">
-                            {row.kind && <span className="ms-skill-card-evidence-kind">{sourceLabel(row.kind)}</span>}
-                            {row.name && <span className="ms-skill-card-evidence-kind ms-skill-card-evidence-id">{row.name}</span>}
+                        <li key={ev.evidenceId} className="ms-evidence-item">
+                          <span className="ms-evidence-meta">
+                            {sourceLabel(row.kind)}
                             {row.date && (
                               <>
-                                {(row.kind || row.name) && <Dot />}
-                                <span>{row.date}</span>
+                                {' '}
+                                <Dot /> {row.date}
                               </>
                             )}
-                          </div>
-                          {earnedIn && (
-                            <div className="ms-skill-card-evidence-row" data-testid="skill-evidence-path">
-                              <span>{t('mySkills.earnedIn')}</span>
-                              <button type="button" className="ms-skill-card-path-link" onClick={() => onOpenPath(earnedIn)}>
-                                {earnedIn.pathName}
+                          </span>
+                          {row.name && <span className="ms-evidence-name">{row.name}</span>}
+                          {row.selfPath && (
+                            <button
+                              type="button"
+                              className="ms-skill-card-path-link"
+                              onClick={() => row.selfPath && onOpenPath(row.selfPath)}
+                            >
+                              {row.selfPath.pathName}
+                            </button>
+                          )}
+                          {row.inPath && (
+                            <span className="ms-evidence-path" data-testid="skill-evidence-path">
+                              {t('mySkills.earnedIn')}{' '}
+                              <button
+                                type="button"
+                                className="ms-skill-card-path-link"
+                                onClick={() => row.inPath && onOpenPath(row.inPath)}
+                              >
+                                {row.inPath.pathName}
                               </button>
-                            </div>
+                            </span>
                           )}
                         </li>
                       );
@@ -157,7 +182,7 @@ export const SkillCard: React.FC<SkillCardProps> = ({ entry, label, isExpanded, 
                   </ul>
                 )}
               </div>
-              <PathLinks heading={t('mySkills.alsoTaughtIn')} paths={paths} onOpenPath={onOpenPath} />
+              <PathLinks heading={t('mySkills.alsoTaughtIn')} paths={alsoTaughtIn(entry)} onOpenPath={onOpenPath} />
             </>
           ) : (
             <PathLinks heading={t('mySkills.stillToDoIn')} paths={paths} onOpenPath={onOpenPath} />

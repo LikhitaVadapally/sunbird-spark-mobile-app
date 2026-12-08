@@ -53,8 +53,9 @@ const ChipRow: React.FC<{
 
 /**
  * By skill / By path switch, search, a status narrow for the active view and - on the skills
- * view - a group narrow. The portal lays these out on one row with dropdowns; on a phone they
- * stack as a segment, a search bar and horizontally scrolling chip rows.
+ * view - a group narrow. Status is a short chip row; groups can be many and long (a framework's
+ * parent terms), so like the portal they sit in one dropdown on the same row rather than a second
+ * scrolling chip row.
  */
 export const MySkillsControls: React.FC<MySkillsControlsProps> = ({
   view,
@@ -99,23 +100,32 @@ export const MySkillsControls: React.FC<MySkillsControlsProps> = ({
         onIonInput={(e) => onQueryChange(e.detail.value ?? '')}
       />
 
-      <ChipRow
-        ariaLabel={t('mySkills.filterLabel')}
-        options={filterOptions}
-        value={filter}
-        onSelect={onFilterChange}
-        testId="ms-status-filter"
-      />
-
-      {showGroups && (
+      <div className="ms-filter-row">
         <ChipRow
-          ariaLabel={t('mySkills.groupFilterLabel')}
-          options={[{ value: '', label: t('mySkills.allGroups') }, ...groupOptions.map((g) => ({ value: g, label: g }))]}
-          value={group}
-          onSelect={(value) => onGroupChange?.(value)}
-          testId="ms-group-filter"
+          ariaLabel={t('mySkills.filterLabel')}
+          options={filterOptions}
+          value={filter}
+          onSelect={onFilterChange}
+          testId="ms-status-filter"
         />
-      )}
+
+        {showGroups && (
+          <select
+            className={`ms-group-select${group ? ' ms-group-select--active' : ''}`}
+            value={group}
+            onChange={(e) => onGroupChange?.(e.target.value)}
+            aria-label={t('mySkills.groupFilterLabel')}
+            data-testid="ms-group-filter"
+          >
+            <option value="">{t('mySkills.allGroups')}</option>
+            {groupOptions.map((g) => (
+              <option key={g} value={g}>
+                {g}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
 
       <span className="ms-result-label">{resultLabel}</span>
     </div>

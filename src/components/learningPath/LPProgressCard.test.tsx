@@ -52,4 +52,26 @@ describe('LPProgressCard', () => {
     const fill = container.querySelector('.lp-progress-bar-fill') as HTMLElement;
     expect(fill.style.width).toBe('100%');
   });
+
+  it('shows no role block when the path has no target role', () => {
+    render(<LPProgressCard model={model} progressPct={0} doneLevels={0} t={t} />);
+    expect(screen.queryByTestId('lp-progress-role')).not.toBeInTheDocument();
+  });
+
+  it('shows readiness for the target role and names what this path does not teach', () => {
+    const role = { name: 'Analyst', held: 1, required: 3, readiness: 33, notTaught: ['sql', 'viz'] };
+    render(
+      <LPProgressCard model={model} progressPct={0} doneLevels={0} role={role} skillName={(c) => c.toUpperCase()} t={t} />
+    );
+    expect(screen.getByText('learningPath.progressTowardRole:{"role":"Analyst"}')).toBeInTheDocument();
+    expect(screen.getByText('33%')).toBeInTheDocument();
+    expect(screen.getByText('mySkills.metOf:{"met":1,"required":3}')).toBeInTheDocument();
+    expect(screen.getByTestId('lp-progress-role-gap')).toHaveTextContent('learningPath.notOnThisPath:{"skills":"SQL, VIZ"}');
+  });
+
+  it('leaves out the gap line when the path teaches every required skill', () => {
+    const role = { name: 'Analyst', held: 0, required: 1, readiness: 0, notTaught: [] };
+    render(<LPProgressCard model={model} progressPct={0} doneLevels={0} role={role} t={t} />);
+    expect(screen.queryByTestId('lp-progress-role-gap')).not.toBeInTheDocument();
+  });
 });

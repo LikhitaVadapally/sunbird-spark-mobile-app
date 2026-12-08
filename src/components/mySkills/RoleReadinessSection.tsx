@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { IonToast } from '@ionic/react';
-import { useSkillFrameworks, useSkillProfile } from '../../hooks/useSkillProfile';
+import { useSkillFrameworks, useSkillLabels, useSkillProfile } from '../../hooks/useSkillProfile';
 import { useSkillGap, useSkillRecommend, useUpdateTargetRoles } from '../../hooks/useRoleReadiness';
 import { addableRoles, buildRoleCards, pickRoleFramework } from '../../services/skill/roleReadiness';
 import { RoleReadinessCard } from './RoleReadinessCard';
@@ -26,6 +26,8 @@ export const RoleReadinessSection: React.FC<RoleReadinessSectionProps> = ({ labe
   const { skills } = useSkillProfile();
   const { gap, isLoading, isError, refetch } = useSkillGap();
   const [saveFailed, setSaveFailed] = useState(false);
+  // Cards scroll in one row, like "Skills you could gain next"; "View all" stacks them instead.
+  const [showAll, setShowAll] = useState(false);
 
   const frameworkId = pickRoleFramework(gap?.frameworkId ?? '', skills);
   const { metas } = useSkillFrameworks(frameworkId ? [frameworkId] : []);
@@ -36,7 +38,13 @@ export const RoleReadinessSection: React.FC<RoleReadinessSectionProps> = ({ labe
   const targets = cards.filter((c) => c.kind === 'target');
   const addable = addableRoles(meta, gap);
   const roleName = (code: string) => meta?.roleNames[code] ?? code;
-  const nameOf = (code: string) => labelOf(code, frameworkId).name;
+  // The page's names cover only frameworks the learner already has skills or paths in; a role's
+  // framework may be neither, so its names are loaded here and tried first (portal `f6a8ad84`).
+  const { labelOf: roleLabelOf } = useSkillLabels(frameworkId ? [frameworkId] : []);
+  const nameOf = (code: string) => {
+    const own = roleLabelOf(code, frameworkId);
+    return own.resolved ? own.name : labelOf(code, frameworkId).name;
+  };
 
   // Next steps only make sense for a role with something still to earn.
   const actionable = cards.filter((c) => c.gap.measurable && c.gap.outstanding.length > 0).map((c) => c.code);
@@ -62,10 +70,24 @@ export const RoleReadinessSection: React.FC<RoleReadinessSectionProps> = ({ labe
 
   return (
     <section className="ms-roles" data-testid="role-readiness">
-      <h2 className="lp-section-title">{t('mySkills.rolesTitle')}</h2>
-      <p className="ms-roles-subtitle">{t('mySkills.rolesSubtitle')}</p>
+      <div className="ms-section-head">
+        <div className="ms-section-head-text">
+          <h2 className="ms-section-title">{t('mySkills.rolesTitle')}</h2>
+          <p className="ms-section-subtitle">{t('mySkills.rolesSubtitle')}</p>
+        </div>
+        {targets.length > 0 && (
+          <button
+            type="button"
+            className="ms-section-link"
+            onClick={() => setShowAll((v) => !v)}
+            data-testid="role-cards-toggle"
+          >
+            {showAll ? t('mySkills.viewLess') : t('mySkills.viewAll')}
+          </button>
+        )}
+      </div>
 
-      <div className="ms-roles-list">
+      <div className={showAll ? 'ms-roles-list' : 'ms-roles-row'} data-testid="role-cards">
         <RoleReadinessCard kind="assigned" {...(assigned ? { card: assigned } : {})} nameOf={nameOf} t={t} />
         {targets.map((card) => (
           <RoleReadinessCard

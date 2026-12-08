@@ -76,7 +76,7 @@ const NO_SKILLS: HeldSkill[] = [];
  * `isError` is surfaced rather than swallowed: an unreachable API and an empty profile are
  * indistinguishable otherwise, and callers fall back differently on each.
  */
-export function useSkillProfile(options?: { enabled?: boolean }): {
+export function useSkillProfile(options?: { enabled?: boolean; fresh?: boolean }): {
   skills: HeldSkill[];
   /** Codes of every held skill, for O(1) "does the learner hold this?" checks. */
   heldCodes: Set<string>;
@@ -91,6 +91,8 @@ export function useSkillProfile(options?: { enabled?: boolean }): {
     queryFn: async () => normaliseProfile((await skillService.profileRead({ evidence: true })).data),
     enabled: (options?.enabled ?? true) && Boolean(userId) && AppInitializer.isInitialized(),
     staleTime: 60 * 1000,
+    // `fresh`: re-read on every mount - skills arrive after a course completes, so a cached copy goes stale.
+    ...(options?.fresh ? { refetchOnMount: 'always' as const } : {}),
   });
 
   // A stable empty array: a fresh `[]` per render would re-run every memo keyed on it.

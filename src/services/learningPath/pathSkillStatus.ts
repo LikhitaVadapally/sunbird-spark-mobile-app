@@ -38,3 +38,38 @@ export function computePathSkills(
   ];
   return { skills, held: gained.length, total: skills.length };
 }
+
+export interface RoleReadiness {
+  /** Required skills the learner holds. */
+  held: number;
+  required: number;
+  /** 0-100. */
+  readiness: number;
+  /** Required by the role but taught by no course on this path - finishing here is not enough. */
+  notTaught: string[];
+}
+
+/**
+ * Readiness against the path's target role: required skills held over required skills (ported from
+ * the portal's `pathSkillStatus.ts`).
+ *
+ * Returns undefined when the role requires nothing, so a path with no `targetRole`, or a role with
+ * no skills mapped, shows no readiness at all rather than a misleading 0%. `taughtCodes` is
+ * everything the path teaches (root, Levels and courses).
+ */
+export function computeRoleReadiness(
+  requiredCodes: readonly string[] | undefined,
+  heldCodes: ReadonlySet<string>,
+  taughtCodes: readonly string[]
+): RoleReadiness | undefined {
+  const required = [...new Set(requiredCodes ?? [])];
+  if (required.length === 0) return undefined;
+  const taught = new Set(taughtCodes);
+  const held = required.filter((c) => heldCodes.has(c)).length;
+  return {
+    held,
+    required: required.length,
+    readiness: Math.round((held / required.length) * 100),
+    notTaught: required.filter((c) => !taught.has(c) && !heldCodes.has(c)),
+  };
+}

@@ -4,7 +4,7 @@ import { useParams, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useLearningPath } from '../hooks/useLearningPath';
 import { usePathSkills } from '../hooks/usePathSkills';
-import { computeCourseProgress } from '../services/learningPath/learningPathProgress';
+import { computeCourseProgress, courseEntryLeaf } from '../services/learningPath/learningPathProgress';
 import { BackIcon } from '../components/icons/CollectionIcons';
 import PageLoader from '../components/common/PageLoader';
 import LPStatusBadge from '../components/learningPath/LPStatusBadge';
@@ -50,7 +50,8 @@ const LearningPathLevelPage: React.FC = () => {
   const openCourse = (courseIndex: number) => {
     if (!level || !pathId) return;
     const course = level.courses[courseIndex];
-    const firstLeaf = course.leafIds[0];
+    // The first unfinished leaf, so Resume continues the course (see `courseEntryLeaf`).
+    const firstLeaf = courseEntryLeaf(course, lp.summaryByCollectionId, lp.pathSummary);
     if (!firstLeaf) return;
     const base = contextIdParam
       ? `/learning-path/${pathId}/batch/${contextIdParam}/course/${course.identifier}/content/${firstLeaf}`

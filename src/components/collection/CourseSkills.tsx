@@ -39,7 +39,7 @@ const CourseSkills: React.FC<CourseSkillsProps> = ({ codes, frameworkId, t }) =>
           return (
             <li key={code} data-held={held}>
               <span className="cp-skill-icon-slot" aria-hidden="true">
-                {held && <CheckIcon />}
+                {held ? <CheckIcon /> : <span className="cp-skill-dot" />}
               </span>
               <span>
                 {labelOf(code, frameworkId).name}
