@@ -5,6 +5,9 @@ import { useViewerSummary } from './useViewerSummary';
 import { useLearningPathEnrollment } from './useLearningPathEnrollment';
 import { useLevelWaivers } from './useLevelWaivers';
 import { parseLearningPath } from '../services/learningPath/learningPathMapper';
+import { useSkillFields } from './useSkillFields';
+import { useSkillLabels } from './useSkillProfile';
+import { withSkillNames } from '../services/learningPath/skillNames';
 import {
   computeCourseProgress,
   computeLevelProgress,
@@ -15,6 +18,8 @@ import {
   getResumeTarget,
 } from '../services/learningPath/learningPathProgress';
 import { getPathSummary, buildCourseSummaryMapForContext } from '../services/viewer/summaryMapper';
+
+const NO_IDS: string[] = [];
 
 /**
  * Composes the Learning Path hierarchy, Viewer Service progress, and
@@ -36,7 +41,22 @@ export function useLearningPath(pathId: string | undefined, contextIdParam: stri
     !!isAuthenticated && !!hierarchyData?.createdBy && !!currentUserId && hierarchyData.createdBy === currentUserId;
   const isTrackable = (hierarchyData?.trackable?.enabled?.toLowerCase() ?? '') === 'yes';
 
-  const model = useMemo(() => parseLearningPath(hierarchyData?.hierarchyRoot ?? null), [hierarchyData]);
+  // Skill tags live in the path's skill-framework field (`cuisine`, ...), not always `skill`.
+  const pathFrameworkId = hierarchyData?.hierarchyRoot?.competencyFramework;
+  // Until the field is known the path would be parsed under `skill` and show no skills, so the page
+  // waits for it (it shares the framework read used for names).
+  const { fieldOf, isLoading: fieldLoading } = useSkillFields([pathFrameworkId]);
+  const skillField = fieldOf(pathFrameworkId);
+  // Skill names come from the framework ("French Cuisine"), as on the course page; until it loads,
+  // or for a code it doesn't know, the de-slugged code is shown.
+  const { labelOf } = useSkillLabels(pathFrameworkId ? [pathFrameworkId] : NO_IDS);
+  const model = useMemo(
+    () => withSkillNames(
+      parseLearningPath(hierarchyData?.hierarchyRoot ?? null, skillField),
+      (code) => labelOf(code, pathFrameworkId).name,
+    ),
+    [hierarchyData, skillField, labelOf, pathFrameworkId]
+  );
   const pathSummary = useMemo(
     () => getPathSummary(summaryRecords, pathId, contextIdParam),
     [summaryRecords, pathId, contextIdParam]
@@ -123,7 +143,7 @@ export function useLearningPath(pathId: string | undefined, contextIdParam: stri
     hierarchyRoot: hierarchyData?.hierarchyRoot,
     isTrackable,
     isCreatorViewingOwnPath,
-    isLoading: hierarchyLoading || summaryLoading,
+    isLoading: hierarchyLoading || summaryLoading || fieldLoading,
     isError: hierarchyError,
   };
 }

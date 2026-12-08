@@ -87,7 +87,9 @@ export interface LearningPathModel {
   allSkills: string[];
   /** Raw leaf codes across the whole path. */
   allSkillCodes: string[];
-  /** Framework the path's codes belong to (falls back to the taxonomy `framework`) - names only. */
+  /** The role this programme is built for, from the LP root. Drives the gap view. */
+  targetRole?: string;
+  /** Framework the path's codes belong to - names only. */
   competencyFramework?: string;
   courseTotal: number;
   leafTotal: number;

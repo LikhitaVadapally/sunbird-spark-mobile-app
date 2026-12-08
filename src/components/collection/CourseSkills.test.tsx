@@ -13,14 +13,12 @@ const { mockUseSkillProfile, mockUseSkillFrameworks } = vi.hoisted(() => ({
 // `useSkillLabels` resolves names from the mocked vocabularies with the real resolver.
 vi.mock('../../hooks/useSkillProfile', async () => {
   const { resolveSkillLabel } = await import('../../services/skill/skillTree');
-  const { toSkillCode } = await import('../../services/skill/skillCodes');
   return {
     useSkillProfile: mockUseSkillProfile,
     useSkillLabels: () => {
       const { vocabularies, isLoading } = mockUseSkillFrameworks();
       return {
-        labelOf: (code: string) => resolveSkillLabel(Object.values(vocabularies), code),
-        codeOf: (tag: string) => toSkillCode(Object.values(vocabularies), tag),
+        labelOf: (code: string, frameworkId?: string) => resolveSkillLabel(Object.values(vocabularies), code, frameworkId),
         isLoading,
       };
     },
@@ -40,9 +38,8 @@ describe('CourseSkills', () => {
     mockUseSkillFrameworks.mockReturnValue({
       metas: {},
       vocabularies: {
-        fw: { frameworkId: 'fw', labels: { 'hand-hygiene': 'Hand Hygiene' }, leaves: {}, codeByName: {} },
-        // USF tags carry the term name; the profile holds the code.
-        USF: { frameworkId: 'USF', labels: { dv: 'Data Visualization' }, leaves: {}, codeByName: { 'data visualization': 'dv' } },
+        fw: { frameworkId: 'fw', labels: { 'hand-hygiene': 'Hand Hygiene' }, leaves: {} },
+        course_fw: { frameworkId: 'course_fw', labels: { 'dv': 'Data Visualization' }, leaves: {} },
       },
       isLoading: false,
     });
@@ -62,9 +59,10 @@ describe('CourseSkills', () => {
     expect(screen.getByText('Sterile field').closest('li')).toHaveAttribute('data-held', 'false');
   });
 
-  it('ticks a USF skill tagged by name once its code is held', () => {
+  // Codes are matched as codes: all editors save codes, so no name-to-code matching.
+  it('names a skill from the course\'s own framework and ticks it by code', () => {
     mockUseSkillProfile.mockReturnValue(profile(['dv']));
-    render(<CourseSkills codes={['Data Visualization']} t={t} />);
+    render(<CourseSkills codes={['dv']} frameworkId="course_fw" t={t} />);
     expect(screen.getByText('Data Visualization').closest('li')).toHaveAttribute('data-held', 'true');
   });
 

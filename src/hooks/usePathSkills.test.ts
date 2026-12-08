@@ -13,7 +13,6 @@ vi.mock('./useSkillProfile', () => ({
     labelIds.push(ids);
     return {
       labelOf: (code: string, fw?: string) => ({ name: `${fw}:${code}`, resolved: true }),
-      codeOf: (tag: string) => tag,
       isLoading: false,
     };
   },

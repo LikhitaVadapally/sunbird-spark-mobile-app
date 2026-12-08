@@ -4,6 +4,9 @@ import CollectionOverview from './CollectionOverview';
 import type { CollectionData } from '../../types/collectionTypes';
 
 // Mock icons
+vi.mock('../../hooks/useSkillFields', () => ({
+  useSkillFields: () => ({ fieldOf: () => undefined, isLoading: false }),
+}));
 vi.mock('../icons/CollectionIcons', () => ({
   CheckIcon: () => <span data-testid="check-icon" />,
   CalendarIcon: () => <span data-testid="calendar-icon" />,

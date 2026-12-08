@@ -7,6 +7,9 @@ import type { PathSkillSummary } from '../services/learningPath/skillAggregation
 import type { HierarchyContentNode } from '../types/collectionTypes';
 
 const mockUseContentSearch = vi.fn();
+vi.mock('./useSkillFields', () => ({
+  useSkillFields: () => ({ fieldOf: () => undefined, isLoading: false }),
+}));
 vi.mock('./useContentSearch', () => ({
   useContentSearch: (...args: unknown[]) => mockUseContentSearch(...args),
 }));

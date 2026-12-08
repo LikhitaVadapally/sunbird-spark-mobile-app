@@ -64,15 +64,15 @@ describe('SkillService', () => {
     });
   });
 
-  describe('frameworkRead', () => {
-    it('GETs /competency/v1/framework/read/:id', async () => {
-      await skillService.frameworkRead('health_fw');
-      expect(mockClient.get).toHaveBeenCalledWith('/competency/v1/framework/read/health_fw');
+  describe('roleList', () => {
+    it('GETs /competency/v1/role/list/:id', async () => {
+      await skillService.roleList('health_fw');
+      expect(mockClient.get).toHaveBeenCalledWith('/competency/v1/role/list/health_fw');
     });
 
     it('encodes the framework id', async () => {
-      await skillService.frameworkRead('a/b c');
-      expect(mockClient.get).toHaveBeenCalledWith('/competency/v1/framework/read/a%2Fb%20c');
+      await skillService.roleList('a/b c');
+      expect(mockClient.get).toHaveBeenCalledWith('/competency/v1/role/list/a%2Fb%20c');
     });
   });
 });

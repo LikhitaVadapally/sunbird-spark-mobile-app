@@ -33,6 +33,8 @@ export interface HierarchyContentNode {
    */
   skill?: string[];
   se_skills?: string[];
+  /** The Learning Path root only: the role the programme is built for. */
+  targetRole?: string;
   competencyFramework?: string;
   /** Taxonomy framework the content was authored against (the source of its `skill` terms). */
   framework?: string;

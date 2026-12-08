@@ -12,6 +12,12 @@ const { mockUseAuth, mockUseCollection, mockUseViewerSummary, mockUseLearningPat
     mockUseLevelWaivers: vi.fn(),
   }));
 
+vi.mock('./useSkillFields', () => ({
+  useSkillFields: () => ({ fieldOf: () => undefined, isLoading: false }),
+}));
+vi.mock('./useSkillProfile', () => ({
+  useSkillLabels: () => ({ labelOf: (code: string) => ({ name: code, resolved: false }), isLoading: false }),
+}));
 vi.mock('../contexts/AuthContext', () => ({ useAuth: mockUseAuth }));
 vi.mock('./useCollection', () => ({ useCollection: mockUseCollection }));
 vi.mock('./useViewerSummary', () => ({ useViewerSummary: mockUseViewerSummary }));

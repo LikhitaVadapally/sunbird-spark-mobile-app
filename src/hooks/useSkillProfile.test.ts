@@ -2,18 +2,21 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useSkillProfile, useSkillFrameworks, useSkillLabels } from './useSkillProfile';
+import { useSkillProfile, useSkillFrameworks, useSkillLabels, useSkillVocabularies } from './useSkillProfile';
 
-const { mockUseAuth, mockSkillService, mockFrameworkService, mockIsInitialized } = vi.hoisted(() => ({
+const { mockUseAuth, mockSkillService, mockReadCompetencyFramework, mockIsInitialized } = vi.hoisted(() => ({
   mockUseAuth: vi.fn(),
-  mockSkillService: { profileRead: vi.fn(), frameworkRead: vi.fn() },
-  mockFrameworkService: { read: vi.fn() },
+  mockSkillService: { profileRead: vi.fn(), roleList: vi.fn() },
+  mockReadCompetencyFramework: vi.fn(),
   mockIsInitialized: vi.fn(),
 }));
 
 vi.mock('../contexts/AuthContext', () => ({ useAuth: mockUseAuth }));
 vi.mock('../AppInitializer', () => ({ AppInitializer: { isInitialized: mockIsInitialized } }));
-vi.mock('../services/FrameworkService', () => ({ frameworkService: mockFrameworkService }));
+vi.mock('../services/skill/competencyFrameworkRead', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../services/skill/competencyFrameworkRead')>()),
+  readCompetencyFramework: mockReadCompetencyFramework,
+}));
 vi.mock('../services/skill', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../services/skill')>()),
   skillService: mockSkillService,
@@ -60,61 +63,109 @@ describe('useSkillProfile', () => {
   });
 });
 
-describe('useSkillFrameworks', () => {
+const httpError = (status: number) => Object.assign(new Error(`Request failed (${status})`), { status });
+
+// lern's role/list answers 404 when a framework has no roles yet; that must read as "no roles".
+describe('useSkillFrameworks with role/list', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it('builds a vocabulary and meta per framework', async () => {
-    mockSkillService.frameworkRead.mockResolvedValue({
-      data: { frameworkId: 'fw', tierLabels: ['Area', 'Skill'], depth: 2, leafSkills: ['hand-hygiene'] },
-    });
-    mockFrameworkService.read.mockResolvedValue({
-      data: {
-        framework: {
-          categories: [
-            {
-              code: 'competency',
-              terms: [{ code: 'ipc', name: 'Infection Prevention', children: [{ code: 'hand-hygiene', name: 'Hand Hygiene' }] }],
-            },
-          ],
-        },
-      },
+  it('reads roles and role names', async () => {
+    mockSkillService.roleList.mockResolvedValue({
+      data: { frameworkId: 'fw', roles: { nurse: ['dose'] }, roleNames: { nurse: 'Nurse' } },
     });
     const { result } = renderHook(() => useSkillFrameworks(['fw', 'fw', '']), { wrapper: createWrapper() });
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await waitFor(() => expect(result.current.metas.fw).toBeDefined());
+    expect(mockSkillService.roleList).toHaveBeenCalledTimes(1);
+    expect(mockSkillService.roleList).toHaveBeenCalledWith('fw');
+    expect(result.current.metas.fw?.roleCodes).toEqual(['nurse']);
+    expect(result.current.metas.fw?.roleNames).toEqual({ nurse: 'Nurse' });
+  });
 
-    expect(mockFrameworkService.read).toHaveBeenCalledTimes(1);
-    expect(result.current.vocabularies.fw?.labels['hand-hygiene']).toBe('Hand Hygiene');
-    expect(result.current.metas.fw?.tierLabels).toEqual(['Area', 'Skill']);
+  it('treats a 404 as a framework with no roles', async () => {
+    mockSkillService.roleList.mockRejectedValue(httpError(404));
+    const { result } = renderHook(() => useSkillFrameworks(['fw']), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.metas.fw).toBeDefined());
+    expect(result.current.metas.fw?.roleCodes).toEqual([]);
+    expect(result.current.metas.fw?.roles).toEqual({});
+  });
+
+  // Regression: with no stale time every mount and window focus refetched role/list.
+  it('reads role/list once for several mounts and a window focus', async () => {
+    mockSkillService.roleList.mockResolvedValue({ data: { frameworkId: 'fw', roles: {}, roleNames: {} } });
+    const wrapper = createWrapper();
+    const first = renderHook(() => useSkillFrameworks(['fw']), { wrapper });
+    await waitFor(() => expect(first.result.current.metas.fw).toBeDefined());
+    const second = renderHook(() => useSkillFrameworks(['fw']), { wrapper });
+    await waitFor(() => expect(second.result.current.metas.fw).toBeDefined());
+    window.dispatchEvent(new Event('focus'));
+    document.dispatchEvent(new Event('visibilitychange'));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(mockSkillService.roleList).toHaveBeenCalledTimes(1);
+  });
+
+  it('still fails on other errors', async () => {
+    mockSkillService.roleList.mockRejectedValue(httpError(500));
+    const { result } = renderHook(() => useSkillFrameworks(['fw']), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.metas.fw).toBeUndefined();
   });
 });
 
-describe('useSkillLabels', () => {
+const competencyTree = {
+  framework: {
+    categories: [
+      {
+        code: 'competency',
+        index: 1,
+        terms: [
+          { identifier: 'c1', code: 'comp', name: 'Comp', category: 'competency', associations: [{ identifier: 's1', category: 'skill' }] },
+        ],
+      },
+      { code: 'skill', index: 2, terms: [{ identifier: 's1', code: 'hmis', name: 'HMIS Reporting', category: 'skill' }] },
+    ],
+  },
+};
+
+describe('useSkillVocabularies', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  // The learner side reads only the taxonomy tree - never the competency (role) read.
-  it('resolves name and group from the taxonomy tree alone', async () => {
-    mockFrameworkService.read.mockResolvedValue({
-      data: {
-        framework: {
-          categories: [
-            {
-              code: 'competency',
-              terms: [{ code: 'ipc', name: 'Infection Prevention', children: [{ code: 'hand-hygiene', name: 'Hand Hygiene' }] }],
-            },
-          ],
-        },
-      },
-    });
+  it('reads names from the competency framework read', async () => {
+    mockReadCompetencyFramework.mockResolvedValue(competencyTree);
+    const { result } = renderHook(() => useSkillVocabularies(['fw']), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.vocabularies.fw).toBeDefined());
+    expect(mockReadCompetencyFramework).toHaveBeenCalledWith('fw');
+    expect(result.current.vocabularies.fw?.labels.hmis).toBe('HMIS Reporting');
+    expect(result.current.vocabularies.fw?.skillField).toBe('skill');
+  });
+
+  it('settles when a framework is not a competency framework, and names fall back to the code', async () => {
+    mockReadCompetencyFramework.mockRejectedValue(httpError(404));
+    const { result } = renderHook(() => useSkillLabels(['USF']), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.labelOf('dv', 'USF')).toEqual({ name: 'Dv', resolved: false });
+  });
+
+  it('keeps the same vocabularies object across re-renders once loaded', async () => {
+    mockReadCompetencyFramework.mockResolvedValue(competencyTree);
+    const { result, rerender } = renderHook(() => useSkillVocabularies(['fw']), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.vocabularies.fw).toBeDefined());
+    const first = result.current.vocabularies;
+    rerender();
+    rerender();
+    // A new object per render would re-run every memo keyed on it (names, path skills, My Skills).
+    expect(result.current.vocabularies).toBe(first);
+  });
+
+  it('never calls role/list for names', async () => {
+    mockReadCompetencyFramework.mockResolvedValue(competencyTree);
     const { result } = renderHook(() => useSkillLabels(['fw']), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-    expect(result.current.labelOf('hand-hygiene')).toEqual({ name: 'Hand Hygiene', group: 'Infection Prevention', resolved: true });
-    expect(result.current.labelOf('unknown-code')).toEqual({ name: 'Unknown code', resolved: false });
-    expect(mockSkillService.frameworkRead).not.toHaveBeenCalled();
+    expect(result.current.labelOf('hmis', 'fw').name).toBe('HMIS Reporting');
+    expect(mockSkillService.roleList).not.toHaveBeenCalled();
   });
 });
 

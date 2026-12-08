@@ -3,6 +3,7 @@ import type { CollectionData } from '../../types/collectionTypes';
 import { CheckIcon, CalendarIcon, VideoIcon } from '../icons/CollectionIcons';
 import { skillSource } from '../../services/skill/skillSource';
 import CourseSkills from './CourseSkills';
+import { useSkillFields } from '../../hooks/useSkillFields';
 
 interface CollectionOverviewProps {
   collectionData: CollectionData;
@@ -13,7 +14,16 @@ interface CollectionOverviewProps {
 }
 
 const CollectionOverview: React.FC<CollectionOverviewProps> = ({ collectionData, isCourse, t, hideBestSuited, children }) => {
-  const skillCodes = useMemo(() => skillSource(collectionData.hierarchyRoot), [collectionData.hierarchyRoot]);
+  const root = collectionData.hierarchyRoot;
+  // Skill tags live in the course's skill-framework field (`cuisine`, ...), not always `skill`.
+  // Shown once the field is known: read under the default `skill` field, a course whose framework
+  // stores its skills elsewhere would first show the wrong list.
+  const { fieldOf, isLoading: fieldLoading } = useSkillFields([root?.competencyFramework]);
+  const skillField = fieldOf(root?.competencyFramework);
+  const skillCodes = useMemo(
+    () => (root && !fieldLoading ? skillSource(root, skillField) : []),
+    [root, fieldLoading, skillField]
+  );
 
   return (
     <div className="cp-overview-wrapper">
@@ -43,7 +53,7 @@ const CollectionOverview: React.FC<CollectionOverviewProps> = ({ collectionData,
       </div>
 
       {/* Skills the course teaches - hidden when the course is untagged */}
-      {skillCodes.length > 0 && <CourseSkills codes={skillCodes} t={t} />}
+      {skillCodes.length > 0 && <CourseSkills codes={skillCodes} frameworkId={root?.competencyFramework} t={t} />}
 
       {/* Best Suited For */}
       {!hideBestSuited && collectionData.audience.length > 0 && (

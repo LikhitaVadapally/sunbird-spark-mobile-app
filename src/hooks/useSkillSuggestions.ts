@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
 import { useQueries } from '@tanstack/react-query';
+import { toQuerySlices } from './querySlices';
 import { useContentSearch } from './useContentSearch';
 import { collectionHierarchyQueryOptions } from './useCollection';
-import { useSkillLabels } from './useSkillProfile';
 import { parseLearningPath } from '../services/learningPath/learningPathMapper';
+import { useSkillFields } from './useSkillFields';
 import { derivePathSkillCodes, splitPathSkills } from '../services/learningPath/skillAggregation';
-import { withSkillCodes } from '../services/skill/skillCodes';
 import type { PathSkillSummary } from '../services/learningPath/skillAggregation';
 import type { CollectionData } from '../types/collectionTypes';
 
@@ -26,6 +26,8 @@ export interface SkillSuggestion {
   progressPct: number;
   /** Skill CODES this path would add that the learner doesn't hold from any source. */
   newSkills: string[];
+  /** The path's competency framework: where its skills' names come from. */
+  frameworkId?: string;
   totalSkills: number;
 }
 
@@ -41,6 +43,7 @@ function fromEnrolled(summaries: PathSkillSummary[], heldCodes: ReadonlySet<stri
       progressPct: summary.progressPct,
       newSkills: splitPathSkills(summary, heldCodes).pending,
       totalSkills: summary.taughtCodes.length,
+      ...(summary.frameworkId ? { frameworkId: summary.frameworkId } : {}),
     }))
     .filter((suggestion) => suggestion.newSkills.length > 0);
 }
@@ -84,30 +87,30 @@ export function useSkillSuggestions(
 
   const hierarchyQueries = useQueries({
     queries: candidates.map((item) => collectionHierarchyQueryOptions(item.identifier)),
+    combine: toQuerySlices<CollectionData | null>,
   });
 
+  // Each path's skill tags live in its skill-framework field (`cuisine`, ...), not always `skill`.
+  const candidateFrameworkIdsRaw = useMemo(
+    () => hierarchyQueries.map((q) => (q?.data as CollectionData | null | undefined)?.hierarchyRoot?.competencyFramework),
+    [hierarchyQueries]
+  );
+  const { fieldOf, isLoading: fieldsLoading } = useSkillFields(candidateFrameworkIdsRaw);
   const candidateModels = useMemo(
     () =>
       hierarchyQueries.map((query) => {
         const root = (query?.data as CollectionData | null | undefined)?.hierarchyRoot;
-        return root ? parseLearningPath(root) : null;
+        return root ? parseLearningPath(root, fieldOf(root.competencyFramework)) : null;
       }),
-    [hierarchyQueries]
+    [hierarchyQueries, fieldOf]
   );
-  const candidateFrameworkIds = useMemo(
-    () => candidateModels.map((m) => m?.competencyFramework).filter((id): id is string => Boolean(id)),
-    [candidateModels]
-  );
-  const { codeOf } = useSkillLabels(candidateFrameworkIds);
 
   const discoverSuggestions = useMemo(() => {
     return candidates
       .map((item, i): SkillSuggestion | null => {
-        const parsed = candidateModels[i];
-        if (!parsed) return null;
+        const model = candidateModels[i];
+        if (!model) return null;
 
-        // USF paths are tagged by skill NAME; `heldCodes` are codes.
-        const model = withSkillCodes(parsed, codeOf);
         // Nothing is finished in a path the learner has not joined, so all of it is still to do.
         const { taughtCodes } = derivePathSkillCodes(model, NOTHING_FINISHED);
         const newSkills = taughtCodes.filter((code) => !heldCodes.has(code));
@@ -120,10 +123,11 @@ export function useSkillSuggestions(
           progressPct: 0,
           newSkills,
           totalSkills: taughtCodes.length,
+          ...(model.competencyFramework ? { frameworkId: model.competencyFramework } : {}),
         };
       })
       .filter((suggestion): suggestion is SkillSuggestion => suggestion !== null);
-  }, [candidates, candidateModels, codeOf, heldCodes]);
+  }, [candidates, candidateModels, heldCodes]);
 
   const suggestions = useMemo(() => {
     // `combined` is already a fresh array, so sorting it in place is safe — but
@@ -140,5 +144,5 @@ export function useSkillSuggestions(
 
   const isDiscoverHierarchyLoading = candidates.length > 0 && hierarchyQueries.some((q) => q.isLoading);
 
-  return { suggestions, isLoading: isSearchLoading || isDiscoverHierarchyLoading };
+  return { suggestions, isLoading: isSearchLoading || isDiscoverHierarchyLoading || fieldsLoading };
 }

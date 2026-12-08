@@ -3,7 +3,6 @@ import { useSkillLabels, useSkillProfile } from './useSkillProfile';
 import { getFinishedCourseIds } from '../services/learningPath/skillAggregation';
 import { computePathSkills, type PathSkill, type PathSkillSummary } from '../services/learningPath/pathSkillStatus';
 import { heldCodeSet } from '../services/skill/mySkills';
-import { withSkillCodes } from '../services/skill/skillCodes';
 import type { LearningPathModel } from '../types/learningPathTypes';
 import type { ViewerSummaryRecord } from '../types/viewerServiceTypes';
 
@@ -25,21 +24,20 @@ export interface UsePathSkillsResult {
  * portal's `hooks/usePathSkills.ts`): gained = in the skill profile (any source, any framework -
  * codes are the key), pending = still on a course here the learner has not finished.
  *
- * The framework is used for names only.
+ * Not scoped to the path's framework: a skill earned from a standalone course or an external
+ * certificate is held all the same, and My Skills counts it. The framework is used for names only.
  */
 export function usePathSkills(
-  rawModel: LearningPathModel,
+  model: LearningPathModel,
   summaryByCollectionId: Map<string, ViewerSummaryRecord>,
   pathSummary?: ViewerSummaryRecord
 ): UsePathSkillsResult {
   const { skills, frameworkIds, isLoading: profileLoading, isError } = useSkillProfile();
   const ids = useMemo(
-    () => [...(rawModel.competencyFramework ? [rawModel.competencyFramework] : []), ...frameworkIds],
-    [rawModel.competencyFramework, frameworkIds]
+    () => [...(model.competencyFramework ? [model.competencyFramework] : []), ...frameworkIds],
+    [model.competencyFramework, frameworkIds]
   );
-  const { labelOf, codeOf, isLoading: labelsLoading } = useSkillLabels(ids);
-  // USF paths are tagged by skill NAME; the profile holds codes. Everything below matches on codes.
-  const model = useMemo(() => withSkillCodes(rawModel, codeOf), [rawModel, codeOf]);
+  const { labelOf, isLoading: labelsLoading } = useSkillLabels(ids);
 
   const heldCodes = useMemo(() => heldCodeSet(skills), [skills]);
   const finishedCourseIds = useMemo(

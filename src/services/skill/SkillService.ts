@@ -7,21 +7,22 @@ import type {
 } from '../../types/skillServiceTypes';
 
 /**
- * Thin client over the competency framework v2 skill APIs, ported from the portal's
+ * Thin client over lern's skill and competency-role APIs, ported from the portal's
  * `services/skill/SkillService.ts`. Reached via Kong's mobile/Bearer-token gateway exactly
  * like `services/viewer/ViewerService.ts` (NOT the portal webapp's session-cookie-only
  * `/portal/...` proxy, which 401s for a Bearer token).
  *
  * ROUTING: Kong fronts each action under a per-category prefix BEFORE its own `/v1/...`
  * (`/skill/v1/profile/read`, not `/v1/skill/profile/read`) and rewrites onto the service's
- * own `/v1/skill/...`. The resolved-framework read keeps the `competency` prefix because it
- * describes the framework rather than a learner.
+ * own `/v1/skill/...`. Role routes keep the `competency` prefix because they describe a
+ * framework's roles rather than a learner.
  *
  *   POST /skill/v1/profile/read
  *   POST /skill/v1/gap/read
  *   POST /skill/v1/recommend
  *   POST /skill/v1/role/update
- *   GET  /competency/v1/framework/read/:frameworkId
+ *   GET  /competency/v1/role/list/:frameworkId   (404 when the framework has no roles)
+ *   POST /competency/v1/role/{assign,read,upsert,retire}   (admin only, checked by lern)
  *
  * LEARNER-FACING ONLY. The portal also wires `competency/v1/role/assign`, an admin action with
  * no mobile screen. The `/private/*` admin routes are never wired here.
@@ -62,10 +63,10 @@ export class SkillService {
     return getClient().post(`${SKILL}/role/update`, { request });
   }
 
-  /** Resolved framework: tier labels, the flat leaf list, and each role's required set. */
-  public frameworkRead(frameworkId: string): Promise<ApiResponse<CompetencyFrameworkResponse>> {
+  /** Live roles and the skills each requires, plus every role's name. 404 when there are no roles. */
+  public roleList(frameworkId: string): Promise<ApiResponse<CompetencyFrameworkResponse>> {
     return getClient().get<CompetencyFrameworkResponse>(
-      `${COMPETENCY}/framework/read/${encodeURIComponent(frameworkId)}`
+      `${COMPETENCY}/role/list/${encodeURIComponent(frameworkId)}`
     );
   }
 }

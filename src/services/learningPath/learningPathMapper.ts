@@ -80,6 +80,10 @@ function mapUnitNode(node: HierarchyContentNode): LPUnitNode {
   };
 }
 
+/** Skill fields are content metadata keyed by a framework's category code, so they're read by name. */
+const fieldsOf = (node: object) => node as Record<string, unknown>;
+const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(String).filter(Boolean) : []);
+
 function unionSkills(...lists: Array<string[] | undefined>): string[] {
   const set = new Set<string>();
   lists.forEach((list) => (list ?? []).forEach((s) => s && set.add(s)));
@@ -87,25 +91,19 @@ function unionSkills(...lists: Array<string[] | undefined>): string[] {
 }
 
 /**
- * Competency codes for display.
- *
- * The `skill` field carries leaf CODES ("dosage-calculation"); these lists are rendered straight
- * to the learner as chips, so a raw code would surface as a slug. `skillName` with no vocabulary
- * de-slugs it to "Dosage calculation" and leaves an already-readable taxonomy label untouched.
- * Pages that can load the framework resolve real names from `skillCodes` instead.
+ * Skill tags for display. Codes ("dosage-calculation") de-slug to "Dosage calculation" until the
+ * framework's real names are applied by `withSkillNames`.
  */
 function displayable(codes: string[] | undefined): string[] {
   return (codes ?? []).map((c) => skillName(undefined, c));
 }
 
-/*
- * Skill codes follow `skillSource`: `skill` wins and `se_skills` is only a fallback - NOT a union
- * (`se_skills` is the search-enriched copy of `skill`, so a union listed every skill twice), and
- * the retired `competencies` field (display labels, not codes) is no longer read.
- */
-function mapCourseNode(courseNode: HierarchyContentNode): LPCourseNode {
+function mapCourseNode(courseNode: HierarchyContentNode, skillField?: string): LPCourseNode {
   const leafIds = getLeafContentIdsFromHierarchy(courseNode);
-  const skillCodes = skillSource(courseNode);
+  // Codes follow the same `skill` -> `se_skills` preference as the display list, so a course
+  // carrying only the search-enriched copy still counts toward My Skills.
+  const skillCodes = skillSource(courseNode, skillField);
+  const skills = displayable(skillCodes);
   const isAssessment = isAssessmentCourse(courseNode, leafIds);
   return {
     identifier: courseNode.identifier,
@@ -115,16 +113,16 @@ function mapCourseNode(courseNode: HierarchyContentNode): LPCourseNode {
     leafNodesCount: courseNode.leafNodesCount ?? leafIds.length,
     leafIds,
     units: (courseNode.children ?? []).map(mapUnitNode),
-    skills: displayable(skillCodes),
+    skills,
     skillCodes,
     isAssessmentCourse: isAssessment,
     ...(isAssessment ? { questionCount: leafIds.length } : {}),
   };
 }
 
-function mapLevelNode(levelNode: HierarchyContentNode): LPLevelNode {
-  const courses = (levelNode.children ?? []).map(mapCourseNode);
-  const ownCodes = skillSource(levelNode);
+function mapLevelNode(levelNode: HierarchyContentNode, skillField?: string): LPLevelNode {
+  const courses = (levelNode.children ?? []).map((c) => mapCourseNode(c, skillField));
+  const ownCodes = skillSource(levelNode, skillField);
   const ownSkills = displayable(ownCodes);
   const skills = ownSkills.length > 0 ? ownSkills : unionSkills(...courses.map((c) => c.skills));
   return {
@@ -152,7 +150,11 @@ function resolvePolicy(raw: string | undefined): LearningPathPolicy {
  * assessment course inside a middle Level stays a normal course in that
  * Level (badged "Question set only" in the UI), not unwrapped.
  */
-export function parseLearningPath(root: HierarchyContentNode | null | undefined): LearningPathModel {
+export function parseLearningPath(
+  root: HierarchyContentNode | null | undefined,
+  /** The path's skill field (see `skillSource`); `skill` when unknown. */
+  skillField?: string,
+): LearningPathModel {
   if (!root) {
     return {
       identifier: '',
@@ -167,7 +169,7 @@ export function parseLearningPath(root: HierarchyContentNode | null | undefined)
   }
 
   const levelNodes = [...(root.children ?? [])].sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
-  let levels = levelNodes.map(mapLevelNode);
+  let levels = levelNodes.map((l) => mapLevelNode(l, skillField));
 
   let priorAssessment: LPCourseNode | undefined;
   const first = levels[0];
@@ -195,15 +197,15 @@ export function parseLearningPath(root: HierarchyContentNode | null | undefined)
   );
   // Prefer the root's own tag: it is the authoritative union, written at publish. Fall back to the
   // children's codes for a path published before the root carried one.
-  const rootCodes = unionSkills(root.skill);
-  const allSkillCodes =
-    rootCodes.length > 0
-      ? rootCodes
-      : unionSkills(
-          priorAssessment?.skillCodes,
-          ...levels.map((l) => l.skillCodes),
-          outcomeAssessment?.skillCodes
-        );
+  // The root's own field only (no se_ fallback): the authored tag is the source of truth.
+  const rootCodes = list(fieldsOf(root)[skillField ?? 'skill']);
+  const allSkillCodes = rootCodes.length
+    ? [...new Set(rootCodes)]
+    : [...new Set([
+        ...(priorAssessment?.skillCodes ?? []),
+        ...levels.flatMap((l) => l.skillCodes),
+        ...(outcomeAssessment?.skillCodes ?? []),
+      ])];
 
   return {
     identifier: root.identifier,
@@ -215,9 +217,8 @@ export function parseLearningPath(root: HierarchyContentNode | null | undefined)
     outcomeAssessment,
     allSkills,
     allSkillCodes,
-    // `framework` is the taxonomy framework the content's `skill` terms come from; it stands in
-    // for paths authored before `competencyFramework` existed, so their names still resolve.
-    competencyFramework: root.competencyFramework ?? root.framework,
+    targetRole: root.targetRole,
+    competencyFramework: root.competencyFramework,
     courseTotal,
     leafTotal: root.leafNodesCount ?? getLeafContentIdsFromHierarchy(root).length,
   };
