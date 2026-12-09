@@ -184,6 +184,7 @@
   },
   "learningPath": {
     "progressTowardRole": "Your progress toward {{role}}",
+    "preparesForRole": "Prepares you for {{role}}",
     "notOnThisPath": "Not on this path: {{skills}}",
     "enrolToStart": "Enrol to start",
     "notFound": "Learning Path not found.",

@@ -572,6 +572,7 @@
   },
   "learningPath": {
     "progressTowardRole": "Seu progresso rumo a {{role}}",
+    "preparesForRole": "Prepara você para {{role}}",
     "notOnThisPath": "Fora desta trilha: {{skills}}",
     "enrolToStart": "Inscreva-se para começar",
     "skillHeld": "Adquirida",

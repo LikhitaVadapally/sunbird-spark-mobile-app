@@ -895,3 +895,10 @@
   line-height: 1.4;
   color: var(--ion-color-dark, #222222);
 }
+
+/* Pre-join intro: the path's size, then the role it prepares the learner for. */
+.lp-path-intro-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+}

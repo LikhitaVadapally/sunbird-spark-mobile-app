@@ -580,6 +580,7 @@
   },
   "learningPath": {
     "progressTowardRole": "تقدمك نحو {{role}}",
+    "preparesForRole": "يُعِدّك لدور {{role}}",
     "notOnThisPath": "غير موجودة في هذا المسار: {{skills}}",
     "enrolToStart": "سجّل للبدء",
     "skillHeld": "مكتسبة",

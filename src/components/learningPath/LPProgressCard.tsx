@@ -1,5 +1,6 @@
 import React from 'react';
 import type { LPTFunction } from './lpTFunction';
+import LPRoleReadiness from './LPRoleReadiness';
 import type { LearningPathModel } from '../../types/learningPathTypes';
 import type { RoleReadiness } from '../../services/learningPath/pathSkillStatus';
 
@@ -33,7 +34,6 @@ const RING_C = 2 * Math.PI * RING_R;
  */
 export const LPProgressCard: React.FC<LPProgressCardProps> = ({ model, progressPct, doneLevels, batchEndDate, skillCounts, role, skillName, t }) => {
   const pct = Math.min(100, Math.max(0, progressPct));
-  const roleReady = role ? role.readiness >= 100 : false;
   return (
     <div className="lp-progress-card">
       <div className="lp-hero">
@@ -68,33 +68,7 @@ export const LPProgressCard: React.FC<LPProgressCardProps> = ({ model, progressP
           )}
         </div>
       </div>
-      {role && (
-        <div className={`lp-progress-role${roleReady ? ' lp-progress-role--ready' : ''}`} data-testid="lp-progress-role">
-          <div className="lp-progress-role-head">
-            <span className="lp-progress-role-icon" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
-                <circle cx="12" cy="12" r="5" stroke="currentColor" strokeWidth="2" />
-                <circle cx="12" cy="12" r="1.5" fill="currentColor" />
-              </svg>
-            </span>
-            <span className="lp-progress-role-title">{t('learningPath.progressTowardRole', { role: role.name })}</span>
-            <span className="lp-progress-role-pct">{role.readiness}%</span>
-          </div>
-          <div className="lp-progress-bar-track">
-            <div className="lp-progress-bar-fill" style={{ width: `${Math.min(100, Math.max(0, role.readiness))}%` }} />
-          </div>
-          <span className="lp-progress-role-met">
-            {t('mySkills.metOf', { met: role.held, required: role.required })}
-          </span>
-          {/* The role needs these but nothing on this path teaches them - finishing here is not enough. */}
-          {role.notTaught.length > 0 && (
-            <p className="lp-progress-role-gap" data-testid="lp-progress-role-gap">
-              {t('learningPath.notOnThisPath', { skills: role.notTaught.map((c) => (skillName ? skillName(c) : c)).join(', ') })}
-            </p>
-          )}
-        </div>
-      )}
+      {role && <LPRoleReadiness role={role} skillName={skillName} t={t} />}
     </div>
   );
 };

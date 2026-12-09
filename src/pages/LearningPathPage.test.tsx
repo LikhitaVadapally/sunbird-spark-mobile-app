@@ -172,6 +172,43 @@ describe('LearningPathPage', () => {
     expect(screen.getByText('learningPath.joinThePath')).toBeInTheDocument();
   });
 
+  describe('before joining', () => {
+    const preJoinLp = () =>
+      baseLp({ model: { name: 'Path A', description: '', levels: [{ identifier: 'l1', name: 'L1', index: 0, skills: [], skillCodes: [], courses: [] }], allSkills: [], allSkillCodes: ['a', 'b'], courseTotal: 1 } });
+
+    it("shows the path's target role and what the learner already holds", () => {
+      mockUsePathSkills.mockReturnValue(
+        pathSkills([], [], { role: { code: 'chef', name: 'Continental Chef', held: 0, required: 2, readiness: 0, notTaught: [] } })
+      );
+      mockUseLearningPath.mockReturnValue(preJoinLp());
+      render(<LearningPathPage />);
+      expect(screen.getByTestId('lp-path-intro')).toBeInTheDocument();
+      expect(screen.getByText('learningPath.preparesForRole:{"role":"Continental Chef"}')).toBeInTheDocument();
+      expect(screen.getByText('mySkills.metOf:{"met":0,"required":2}')).toBeInTheDocument();
+    });
+
+    it('lists the levels and courses before joining', () => {
+      mockUseLearningPath.mockReturnValue(preJoinLp());
+      render(<LearningPathPage />);
+      expect(screen.getByTestId('lp-ledger')).toBeInTheDocument();
+      expect(screen.queryByTestId('lp-progress-card')).not.toBeInTheDocument();
+    });
+
+    it('asks to join instead of opening the prior assessment before joining (negative)', () => {
+      mockUseLearningPath.mockReturnValue(preJoinLp());
+      render(<LearningPathPage />);
+      fireEvent.click(screen.getByText('ledger-open-prior'));
+      expect(mockRouterPush).not.toHaveBeenCalledWith('/learning-path/lp1/prior', 'forward', 'push');
+    });
+
+    it('shows no role box when the path names no role (negative)', () => {
+      mockUsePathSkills.mockReturnValue(pathSkills([], [], { role: undefined }));
+      mockUseLearningPath.mockReturnValue(preJoinLp());
+      render(<LearningPathPage />);
+      expect(screen.queryByTestId('lp-progress-role')).not.toBeInTheDocument();
+    });
+  });
+
   it('shows the sign-in CTA when not authenticated', () => {
     mockUseAuth.mockReturnValue({ isAuthenticated: false, userId: null });
     mockUseLearningPath.mockReturnValue(

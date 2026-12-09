@@ -19,6 +19,7 @@ import BatchSelectSheet from '../components/common/BatchSelectSheet';
 import LPProgressCard from '../components/learningPath/LPProgressCard';
 import LPLedger from '../components/learningPath/LPLedger';
 import LPCertificateCard from '../components/learningPath/LPCertificateCard';
+import LPPathIntro from '../components/learningPath/LPPathIntro';
 import './LearningPathPage.css';
 
 const LearningPathPage: React.FC = () => {
@@ -74,6 +75,12 @@ const LearningPathPage: React.FC = () => {
   const openCourse = (courseId: string, contentId: string) => {
     if (!contentId) return;
     router.push(`${basePath}/course/${courseId}/content/${contentId}`, 'forward', 'push');
+  };
+
+  // A tap on something that needs a join (the prior assessment, before joining): sign in, or pick a batch.
+  const promptJoin = () => {
+    if (isAuthenticated) setIsBatchModalOpen(true);
+    else router.push('/sign-in', 'forward', 'push');
   };
 
   const priorProgress = lp.priorState.progress;
@@ -209,20 +216,33 @@ const LearningPathPage: React.FC = () => {
                 </>
               ) : (
                 <>
-                  <div className="lp-static-stat-grid">
-                    <div className="lp-progress-stat">
-                      <span className="lp-progress-stat-label">{t('learningPath.levels')}</span>
-                      <span className="lp-progress-stat-value">{lp.model.levels.length}</span>
-                    </div>
-                    <div className="lp-progress-stat">
-                      <span className="lp-progress-stat-label">{t('learningPath.courses')}</span>
-                      <span className="lp-progress-stat-value">{lp.model.courseTotal}</span>
-                    </div>
-                    <div className="lp-progress-stat">
-                      <span className="lp-progress-stat-label">{t('learningPath.skills')}</span>
-                      <span className="lp-progress-stat-value">{lp.model.allSkillCodes.length || lp.model.allSkills.length}</span>
-                    </div>
-                  </div>
+                  {/* Before joining: what the path is for (its role) and what it holds, so the
+                      learner knows what they are signing up to. Every level reads as locked
+                      ("Enrol to start") until they join. */}
+                  <LPPathIntro
+                    model={lp.model}
+                    role={pathSkills.isLoading ? undefined : pathSkills.role}
+                    skillName={pathSkills.name}
+                    t={t}
+                  />
+                  <LPLedger
+                    model={lp.model}
+                    levelProgress={lp.levelProgress}
+                    levelStatuses={lp.model.levels.map(() => 'locked' as const)}
+                    priorProgress={null}
+                    priorDone={false}
+                    outcomeProgress={null}
+                    outcomeUnlocked={false}
+                    summaryByCollectionId={lp.summaryByCollectionId}
+                    pathSummary={lp.pathSummary}
+                    onOpenPrior={promptJoin}
+                    onOpenLevel={() => undefined}
+                    onOpenCourse={() => undefined}
+                    heldCodes={pathSkills.heldCodes}
+                    skillName={pathSkills.name}
+                    isEnrolled={false}
+                    t={t}
+                  />
 
                   {isAuthenticated ? (
                     <div className="lp-bottom-cta-wrap">
