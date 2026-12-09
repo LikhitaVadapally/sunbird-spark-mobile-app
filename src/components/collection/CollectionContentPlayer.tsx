@@ -232,8 +232,10 @@ const CollectionContentPlayer: React.FC<CollectionContentPlayerProps> = ({
     ? resolvedMetadata.data
     : rawPlayerMetadata;
 
-  // Lock to landscape on mount
+  // Videos (incl. YouTube) play in landscape. Everything else (PDF, epub, quizzes, HTML) follows the
+  // phone's own rotation: reading a PDF or answering a quiz sideways on a phone is worse, not better.
   useEffect(() => {
+    if (!isVideoContent) return undefined;
     ScreenOrientation.lock({ orientation: 'landscape' }).catch(() => { });
 
     return () => {
@@ -244,7 +246,7 @@ const CollectionContentPlayer: React.FC<CollectionContentPlayerProps> = ({
         ScreenOrientation.unlock().catch(() => { });
       });
     };
-  }, []);
+  }, [isVideoContent]);
 
   const handleClose = useCallback(() => {
     ScreenOrientation.unlock().catch(() => { });

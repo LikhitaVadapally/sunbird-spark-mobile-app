@@ -171,12 +171,39 @@ describe('CollectionContentPlayer', () => {
     };
   });
 
-  it('locks screen orientation to landscape on mount', () => {
+  const readReturning = (content: Record<string, unknown>) => ({
+    data: { data: { content } },
+    isLoading: false,
+    error: null,
+    refetch: mockRefetch,
+  });
+
+  it('locks a video to landscape', () => {
+    mockUseContentReadReturn = readReturning(defaultContentData);
     render(<CollectionContentPlayer contentId="do_1" onClose={mockOnClose} />);
     expect(mockLock).toHaveBeenCalledWith({ orientation: 'landscape' });
   });
 
-  it('unlocks screen orientation on unmount', async () => {
+  it('locks a YouTube video to landscape', () => {
+    mockUseContentReadReturn = readReturning({ ...defaultContentData, mimeType: 'video/x-youtube' });
+    render(<CollectionContentPlayer contentId="do_1" onClose={mockOnClose} />);
+    expect(mockLock).toHaveBeenCalledWith({ orientation: 'landscape' });
+  });
+
+  it('leaves a PDF in the phone\'s own orientation (negative)', () => {
+    mockUseContentReadReturn = readReturning({ ...defaultContentData, mimeType: 'application/pdf' });
+    render(<CollectionContentPlayer contentId="do_1" onClose={mockOnClose} />);
+    expect(mockLock).not.toHaveBeenCalled();
+  });
+
+  it('leaves a quiz in the phone\'s own orientation (negative)', () => {
+    mockUseContentReadReturn = readReturning(qumlContentData);
+    render(<CollectionContentPlayer contentId="do_1" onClose={mockOnClose} />);
+    expect(mockLock).not.toHaveBeenCalled();
+  });
+
+  it('unlocks screen orientation when a video player unmounts', async () => {
+    mockUseContentReadReturn = readReturning(defaultContentData);
     const { unmount } = render(
       <CollectionContentPlayer contentId="do_1" onClose={mockOnClose} />
     );
