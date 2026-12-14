@@ -3,6 +3,7 @@ import { AppInitializer } from '../AppInitializer';
 import { useAuth } from '../contexts/AuthContext';
 import { skillService, normaliseGap, normaliseRecommendation } from '../services/skill';
 import { nextTargets } from '../services/skill/roleReadiness';
+import { ROLE_HISTORY_KEY } from './useRoleHistory';
 import type { Recommendation, SkillGap } from '../types/skillServiceTypes';
 
 const GAP_KEY = 'skillGap';
@@ -66,6 +67,7 @@ export function useUpdateTargetRoles(frameworkId: string | undefined, gap: Skill
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [GAP_KEY] });
       void queryClient.invalidateQueries({ queryKey: [RECOMMEND_KEY] });
+      void queryClient.invalidateQueries({ queryKey: [ROLE_HISTORY_KEY] });
     },
   });
 }

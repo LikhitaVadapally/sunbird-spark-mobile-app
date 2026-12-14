@@ -260,6 +260,26 @@
     "viewMySkills": "View My Skills"
   },
   "mySkills": {
+    "roleHistory": {
+      "view": "View role history",
+      "since": "Since {{date}}",
+      "title": "Your role history",
+      "subtitle": "The roles you have held",
+      "noRole": "No role has been assigned to you yet",
+      "current": "Current",
+      "present": "Present",
+      "heldBefore": "Before {{date}}",
+      "assignedBy": "Assigned by {{who}}",
+      "byOrganisation": "Your organisation",
+      "byHrSystem": "HR system",
+      "loadError": "Couldn't load the role history.",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "months_one": "{{count}} mo",
+      "months_other": "{{count}} mos",
+      "years_one": "{{count}} yr",
+      "years_other": "{{count}} yrs"
+    },
     "errorLoading": "Failed to load your skills.",
     "heroRingLabel": "{{pct}} percent of your skills gained",
     "gained": "Gained",

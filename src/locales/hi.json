@@ -586,6 +586,26 @@
     "viewMySkills": "मेरे कौशल देखें"
   },
   "mySkills": {
+    "roleHistory": {
+      "view": "भूमिका इतिहास देखें",
+      "since": "{{date}} से",
+      "title": "आपका भूमिका इतिहास",
+      "subtitle": "आपके द्वारा निभाई गई भूमिकाएँ",
+      "noRole": "आपको अभी तक कोई भूमिका नहीं दी गई है",
+      "current": "वर्तमान",
+      "present": "अब तक",
+      "heldBefore": "{{date}} से पहले",
+      "assignedBy": "{{who}} द्वारा सौंपी गई",
+      "byOrganisation": "आपका संगठन",
+      "byHrSystem": "एचआर सिस्टम",
+      "loadError": "भूमिका इतिहास लोड नहीं हो सका।",
+      "days_one": "{{count}} दिन",
+      "days_other": "{{count}} दिन",
+      "months_one": "{{count}} महीना",
+      "months_other": "{{count}} महीने",
+      "years_one": "{{count}} वर्ष",
+      "years_other": "{{count}} वर्ष"
+    },
     "errorLoading": "आपके कौशल लोड नहीं हो सके। कृपया पुनः प्रयास करें।",
     "heroRingLabel": "आपके {{pct}} प्रतिशत कौशल प्राप्त हुए",
     "title": "मेरे कौशल",

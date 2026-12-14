@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { type ReactNode } from 'react';
 import { IonIcon } from '@ionic/react';
 import { briefcaseOutline, flagOutline } from 'ionicons/icons';
 import type { RoleCard, RoleKind } from '../../services/skill/roleReadiness';
@@ -12,6 +12,8 @@ interface RoleReadinessCardProps {
   /** Targets only - the assigned role is an admin's to change. */
   onRemove?: () => void;
   isRemoving?: boolean;
+  /** Pinned to the card's bottom edge (the assigned card's role history link). */
+  footer?: ReactNode;
   t: LPTFunction;
 }
 
@@ -43,7 +45,7 @@ const SkillChips: React.FC<SkillChipsProps> = ({ label, codes, nameOf, tone, tes
     </>
   );
 
-export const RoleReadinessCard: React.FC<RoleReadinessCardProps> = ({ kind, card, nameOf, onRemove, isRemoving, t }) => {
+export const RoleReadinessCard: React.FC<RoleReadinessCardProps> = ({ kind, card, nameOf, onRemove, isRemoving, footer, t }) => {
   const gap = card?.gap;
   const complete = Boolean(gap?.measurable && gap.readiness === 100);
   const testId = card ? `role-card-${card.code}` : 'role-card-unassigned';
@@ -111,6 +113,7 @@ export const RoleReadinessCard: React.FC<RoleReadinessCardProps> = ({ kind, card
           )}
         </>
       )}
+      {footer && <div className="ms-role-card-footer">{footer}</div>}
     </div>
   );
 };
