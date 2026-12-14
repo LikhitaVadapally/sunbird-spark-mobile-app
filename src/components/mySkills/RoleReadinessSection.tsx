@@ -5,6 +5,7 @@ import { useSkillGap, useSkillRecommend, useUpdateTargetRoles } from '../../hook
 import { addableRoles, buildRoleCards, pickRoleFramework } from '../../services/skill/roleReadiness';
 import { RoleReadinessCard } from './RoleReadinessCard';
 import { RoleNextSteps } from './RoleNextSteps';
+import { RoleHistorySheet } from './RoleHistorySheet';
 import type { SkillLabel } from '../../services/skill';
 import type { RankedCandidate } from '../../types/skillServiceTypes';
 import type { LPTFunction } from '../learningPath/lpTFunction';
@@ -88,7 +89,13 @@ export const RoleReadinessSection: React.FC<RoleReadinessSectionProps> = ({ labe
       </div>
 
       <div className={showAll ? 'ms-roles-list' : 'ms-roles-row'} data-testid="role-cards">
-        <RoleReadinessCard kind="assigned" {...(assigned ? { card: assigned } : {})} nameOf={nameOf} t={t} />
+        <RoleReadinessCard
+          kind="assigned"
+          {...(assigned ? { card: assigned } : {})}
+          nameOf={nameOf}
+          footer={<RoleHistorySheet t={t} />}
+          t={t}
+        />
         {targets.map((card) => (
           <RoleReadinessCard
             key={card.code}

@@ -8,6 +8,7 @@ vi.mock('@ionic/react', () => ({
   IonIcon: () => <span data-testid="ion-icon" />,
 }));
 vi.mock('./RoleReadiness.css', () => ({}));
+vi.mock('./RoleHistorySheet', () => ({ RoleHistorySheet: () => <button data-testid="role-history-open" /> }));
 
 const t = (key: string, opts?: Record<string, unknown>) => (opts ? `${key}:${JSON.stringify(opts)}` : key);
 
@@ -81,6 +82,9 @@ describe('RoleReadinessSection', () => {
     expect(within(screen.getByTestId('role-card-icu-nurse-held')).getByText('Skill a')).toBeInTheDocument();
     expect(within(screen.getByTestId('role-card-officer')).getByText('Skill c')).toBeInTheDocument();
     expect(screen.queryByTestId('remove-role-icu-nurse')).not.toBeInTheDocument();
+    // Role history sits at the foot of the assigned role card, not in the section header.
+    expect(within(assigned).getByTestId('role-history-open')).toBeInTheDocument();
+    expect(screen.getAllByTestId('role-history-open')).toHaveLength(1);
   });
 
   // The role's framework may be one the learner has nothing in, so the page's names miss it.
@@ -121,6 +125,8 @@ describe('RoleReadinessSection', () => {
     gapState.gap = { frameworkId: 'fw', targets: [], resolved: true };
     renderSection();
     expect(screen.getByTestId('role-card-unassigned')).toHaveTextContent('mySkills.assignedUnset');
+    // Past roles can exist without a current one, so the history stays reachable.
+    expect(within(screen.getByTestId('role-card-unassigned')).getByTestId('role-history-open')).toBeInTheDocument();
     expect(screen.getByTestId('role-readiness-no-targets')).toBeInTheDocument();
   });
 

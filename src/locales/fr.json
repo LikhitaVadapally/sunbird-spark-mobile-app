@@ -586,6 +586,26 @@
     "viewMySkills": "Voir mes compétences"
   },
   "mySkills": {
+    "roleHistory": {
+      "view": "Voir l'historique des rôles",
+      "since": "Depuis le {{date}}",
+      "title": "Votre historique des rôles",
+      "subtitle": "Les rôles que vous avez occupés",
+      "noRole": "Aucun rôle ne vous a encore été attribué",
+      "current": "Actuel",
+      "present": "Aujourd'hui",
+      "heldBefore": "Avant le {{date}}",
+      "assignedBy": "Attribué par {{who}}",
+      "byOrganisation": "Votre organisation",
+      "byHrSystem": "Système RH",
+      "loadError": "Impossible de charger l'historique des rôles.",
+      "days_one": "{{count}} jour",
+      "days_other": "{{count}} jours",
+      "months_one": "{{count}} mois",
+      "months_other": "{{count}} mois",
+      "years_one": "{{count}} an",
+      "years_other": "{{count}} ans"
+    },
     "errorLoading": "Échec du chargement de vos compétences. Veuillez réessayer.",
     "heroRingLabel": "{{pct}} pour cent de vos compétences acquises",
     "title": "Mes compétences",

@@ -4,6 +4,7 @@ import type {
   SkillGapResponse,
   RecommendResponse,
   CompetencyFrameworkResponse,
+  RoleHistoryResponse,
 } from '../../types/skillServiceTypes';
 
 /**
@@ -21,6 +22,7 @@ import type {
  *   POST /skill/v1/gap/read
  *   POST /skill/v1/recommend
  *   POST /skill/v1/role/update
+ *   POST /skill/v1/role/history   (the learner's own role changes)
  *   GET  /competency/v1/role/list/:frameworkId   (404 when the framework has no roles)
  *   POST /competency/v1/role/{assign,read,upsert,retire}   (admin only, checked by lern)
  *
@@ -61,6 +63,11 @@ export class SkillService {
    */
   public updateTargetRoles(request: { frameworkId: string; targetRoles: string[] }): Promise<ApiResponse<unknown>> {
     return getClient().post(`${SKILL}/role/update`, { request });
+  }
+
+  /** The learner's own role changes - assigned and target - newest first. */
+  public roleHistory(): Promise<ApiResponse<RoleHistoryResponse>> {
+    return getClient().post<RoleHistoryResponse>(`${SKILL}/role/history`, { request: {} });
   }
 
   /** Live roles and the skills each requires, plus every role's name. 404 when there are no roles. */

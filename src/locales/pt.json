@@ -586,6 +586,26 @@
     "viewMySkills": "Ver minhas habilidades"
   },
   "mySkills": {
+    "roleHistory": {
+      "view": "Ver histórico de funções",
+      "since": "Desde {{date}}",
+      "title": "O seu histórico de funções",
+      "subtitle": "As funções que ocupou",
+      "noRole": "Ainda não lhe foi atribuída nenhuma função",
+      "current": "Atual",
+      "present": "Presente",
+      "heldBefore": "Antes de {{date}}",
+      "assignedBy": "Atribuída por {{who}}",
+      "byOrganisation": "A sua organização",
+      "byHrSystem": "Sistema de RH",
+      "loadError": "Não foi possível carregar o histórico de funções.",
+      "days_one": "{{count}} dia",
+      "days_other": "{{count}} dias",
+      "months_one": "{{count}} mês",
+      "months_other": "{{count}} meses",
+      "years_one": "{{count}} ano",
+      "years_other": "{{count}} anos"
+    },
     "errorLoading": "Falha ao carregar suas habilidades. Por favor, tente novamente.",
     "heroRingLabel": "{{pct}} por cento das suas habilidades adquiridas",
     "title": "Minhas habilidades",
