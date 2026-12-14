@@ -10,10 +10,15 @@ interface RoleNextStepsProps {
   roles: string[];
   activeRole: string;
   roleName: (code: string) => string;
+  /** Each role's framework: roles can come from many, and share names across them. */
+  frameworkName?: (code: string) => string;
   onSelectRole: (code: string) => void;
   onOpen: (candidate: RankedCandidate) => void;
   t: LPTFunction;
 }
+
+/** Past this many roles the tabs wrap into a wall, so the phone's own picker takes over. */
+export const MAX_ROLE_TABS = 4;
 
 /**
  * The courses and paths that close one role's gap, best first.
@@ -26,13 +31,29 @@ export const RoleNextSteps: React.FC<RoleNextStepsProps> = ({
   roles,
   activeRole,
   roleName,
+  frameworkName,
   onSelectRole,
   onOpen,
   t,
 }) => (
   <div className="ms-role-next" data-testid="role-next-steps">
     <h3 className="ms-role-next-title">{t('mySkills.nextSteps', { role: roleName(activeRole) })}</h3>
-    {roles.length > 1 && (
+    {roles.length > MAX_ROLE_TABS && (
+      <select
+        className="ms-role-switch-select"
+        value={activeRole}
+        onChange={(e) => onSelectRole(e.target.value)}
+        aria-label={t('mySkills.nextStepsChoose')}
+        data-testid="role-picker-dropdown"
+      >
+        {roles.map((code) => (
+          <option key={code} value={code}>
+            {[roleName(code), frameworkName?.(code)].filter(Boolean).join(' · ')}
+          </option>
+        ))}
+      </select>
+    )}
+    {roles.length > 1 && roles.length <= MAX_ROLE_TABS && (
       <div className="ms-role-switch" role="tablist">
         {roles.map((code) => (
           <button

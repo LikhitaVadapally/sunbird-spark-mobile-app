@@ -40,32 +40,6 @@
   color: var(--color-757575, #757575);
 }
 
-/* A native select (the OS picker is the right control on a phone), dressed as an outline button. */
-.ms-roles-add {
-  width: 100%;
-  margin-top: 0.75rem;
-  padding: 0.625rem 2.25rem 0.625rem 0.875rem;
-  border: 1px dashed rgba(var(--ion-color-primary-rgb), 0.6);
-  border-radius: 0.75rem;
-  background: rgba(var(--ion-color-primary-rgb), 0.04)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a85236' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E")
-    no-repeat right 0.875rem center / 1rem;
-  font-family: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--ion-color-primary);
-  appearance: none;
-  -webkit-appearance: none;
-}
-
-.ms-roles-add:focus {
-  outline: none;
-}
-
-.ms-roles-add:disabled {
-  opacity: 0.6;
-}
-
 .ms-role-card {
   display: flex;
   flex-direction: column;
@@ -133,6 +107,15 @@
   font-size: 1rem;
   font-weight: 600;
   color: var(--ion-color-dark, #222222);
+}
+
+.ms-role-card-framework {
+  margin: 0.125rem 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  color: var(--color-757575, #757575);
 }
 
 .ms-role-card-footer {
@@ -224,6 +207,17 @@
   margin: 0;
   font-size: 0.9375rem;
   font-weight: 600;
+  color: var(--ion-color-dark, #222222);
+}
+
+.ms-role-switch-select {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-e6e6e6, #e6e6e6);
+  border-radius: 0.5rem;
+  background: var(--color-white);
+  font-family: inherit;
+  font-size: 0.875rem;
   color: var(--ion-color-dark, #222222);
 }
 

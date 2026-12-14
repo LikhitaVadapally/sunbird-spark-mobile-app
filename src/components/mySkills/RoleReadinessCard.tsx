@@ -79,6 +79,10 @@ export const RoleReadinessCard: React.FC<RoleReadinessCardProps> = ({ kind, card
       ) : (
         <>
           <p className="ms-role-card-name">{card.name}</p>
+          {/* Many frameworks can hold roles of the same name: say which one this is. */}
+          <p className="ms-role-card-framework" data-testid={`${testId}-framework`}>
+            {card.frameworkName}
+          </p>
           {!gap.measurable ? (
             <p className="ms-role-card-note" data-testid={`${testId}-unmeasurable`}>
               {t('mySkills.notMeasurable')}
