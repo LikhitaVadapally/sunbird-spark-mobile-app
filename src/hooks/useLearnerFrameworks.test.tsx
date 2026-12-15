@@ -1,10 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import type { ReactNode } from 'react';
-import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useFrameworkNames, useLearnerFrameworkSearch } from './useLearnerFrameworks';
-import { searchLearnerFrameworks } from '../services/skill/learnerFrameworks';
+import { renderHook, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readCompetencyFramework } from '../services/skill/competencyFrameworkRead';
+import { searchLearnerFrameworks } from '../services/skill/learnerFrameworks';
+import { useFrameworkNames, useLearnerFrameworkSearch } from './useLearnerFrameworks';
 
 let channel: string | null = 'org1';
 vi.mock('../services/ChannelManager', () => ({ ChannelManager: { getChannelId: () => channel } }));
@@ -19,7 +19,9 @@ vi.mock('../services/skill/competencyFrameworkRead', async (orig) => ({
 }));
 
 const wrapper = ({ children }: { children: ReactNode }) => (
-  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{children}</QueryClientProvider>
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    {children}
+  </QueryClientProvider>
 );
 
 beforeEach(() => {

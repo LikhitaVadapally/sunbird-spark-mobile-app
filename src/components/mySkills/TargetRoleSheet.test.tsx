@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { TargetRoleSheet } from './TargetRoleSheet';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CompetencyFrameworkMeta, RoleGap, SkillGap } from '../../types/skillServiceTypes';
+import { TargetRoleSheet } from './TargetRoleSheet';
 
 vi.mock('@ionic/react', () => ({
   IonModal: ({ isOpen, children }: { isOpen: boolean; children: React.ReactNode }) =>
@@ -17,12 +17,19 @@ const searched = vi.fn();
 vi.mock('../../hooks/useLearnerFrameworks', () => ({
   useLearnerFrameworkSearch: (q: string, enabled: boolean) => {
     searched(q, enabled);
-    return { frameworks: org.filter((f) => f.name.toLowerCase().includes(q.trim().toLowerCase())), isLoading: false, isError: false };
+    return {
+      frameworks: org.filter((f) => f.name.toLowerCase().includes(q.trim().toLowerCase())),
+      isLoading: false,
+      isError: false,
+    };
   },
   useFrameworkNames: () => (id: string) => org.find((f) => f.id === id)?.name ?? id,
 }));
 
-const meta = (id: string, roles: Record<string, { name: string; skills: string[] }>): CompetencyFrameworkMeta => ({
+const meta = (
+  id: string,
+  roles: Record<string, { name: string; skills: string[] }>,
+): CompetencyFrameworkMeta => ({
   frameworkId: id,
   tierLabels: [],
   depth: 2,
@@ -32,22 +39,51 @@ const meta = (id: string, roles: Record<string, { name: string; skills: string[]
   roleCodes: Object.keys(roles),
 });
 const metas: Record<string, CompetencyFrameworkMeta> = {
-  fw: meta('fw', { nurse: { name: 'Nurse', skills: ['a'] }, officer: { name: 'Officer', skills: ['a'] }, lead: { name: 'Lead', skills: ['c'] } }),
-  rx: meta('rx', { officer: { name: 'Pharmacy Officer', skills: ['p'] }, planner: { name: 'Planner', skills: ['q', 'r'] } }),
+  fw: meta('fw', {
+    nurse: { name: 'Nurse', skills: ['a'] },
+    officer: { name: 'Officer', skills: ['a'] },
+    lead: { name: 'Lead', skills: ['c'] },
+  }),
+  rx: meta('rx', {
+    officer: { name: 'Pharmacy Officer', skills: ['p'] },
+    planner: { name: 'Planner', skills: ['q', 'r'] },
+  }),
   empty: meta('empty', {}),
 };
 vi.mock('../../hooks/useSkillProfile', () => ({
-  useSkillFrameworks: (ids: string[]) => ({ metas: { [ids[0]!]: metas[ids[0]!] }, isLoading: false }),
+  useSkillFrameworks: (ids: string[]) => ({
+    metas: { [ids[0]!]: metas[ids[0]!] },
+    isLoading: false,
+  }),
 }));
 
 const t = (k: string, p?: Record<string, unknown>) => (p ? `${k} ${JSON.stringify(p)}` : k);
 const rg = (role: string, frameworkId: string): RoleGap => ({
-  role, frameworkId, measurable: true, readiness: 0, required: 1, met: 0, outstanding: [], held: [],
+  role,
+  frameworkId,
+  measurable: true,
+  readiness: 0,
+  required: 1,
+  met: 0,
+  outstanding: [],
+  held: [],
 });
-const gap: SkillGap = { frameworkId: 'fw', current: rg('nurse', 'fw'), targets: [rg('officer', 'fw'), rg('officer', 'rx')], resolved: true };
+const gap: SkillGap = {
+  frameworkId: 'fw',
+  current: rg('nurse', 'fw'),
+  targets: [rg('officer', 'fw'), rg('officer', 'rx')],
+  resolved: true,
+};
 const onAdd = vi.fn();
 const openSheet = (homeFrameworkId: string | undefined = 'fw') => {
-  render(<TargetRoleSheet gap={gap} {...(homeFrameworkId ? { homeFrameworkId } : {})} onAdd={onAdd} t={t} />);
+  render(
+    <TargetRoleSheet
+      gap={gap}
+      {...(homeFrameworkId ? { homeFrameworkId } : {})}
+      onAdd={onAdd}
+      t={t}
+    />,
+  );
   fireEvent.click(screen.getByTestId('add-target-role'));
 };
 
@@ -80,7 +116,9 @@ describe('TargetRoleSheet', () => {
     openSheet();
     fireEvent.click(screen.getByTestId('target-picker-framework-rx'));
     expect(screen.getByTestId('target-picker-role-officer')).toBeDisabled();
-    expect(screen.getByTestId('target-picker-role-planner')).toHaveTextContent('skillCount {"count":2}');
+    expect(screen.getByTestId('target-picker-role-planner')).toHaveTextContent(
+      'skillCount {"count":2}',
+    );
     fireEvent.click(screen.getByTestId('target-picker-role-planner'));
     expect(onAdd).toHaveBeenCalledWith('rx', 'planner');
     expect(screen.queryByTestId('target-picker')).not.toBeInTheDocument();
@@ -89,20 +127,30 @@ describe('TargetRoleSheet', () => {
   it('marks the current role in its own framework and goes back to the frameworks', () => {
     openSheet();
     fireEvent.click(screen.getByTestId('target-picker-framework-fw'));
-    expect(screen.getByTestId('target-picker-role-nurse')).toHaveTextContent('mySkills.targetPicker.current');
-    expect(screen.getByTestId('target-picker-role-officer')).toHaveTextContent('mySkills.targetPicker.added');
+    expect(screen.getByTestId('target-picker-role-nurse')).toHaveTextContent(
+      'mySkills.targetPicker.current',
+    );
+    expect(screen.getByTestId('target-picker-role-officer')).toHaveTextContent(
+      'mySkills.targetPicker.added',
+    );
     fireEvent.click(screen.getByTestId('target-picker-back'));
     expect(screen.getByTestId('target-picker-frameworks')).toBeInTheDocument();
   });
 
   it('filters frameworks and roles as the learner types, and says when nothing matches', () => {
     openSheet();
-    fireEvent.change(screen.getByTestId('target-picker-framework-search'), { target: { value: 'zzz' } });
+    fireEvent.change(screen.getByTestId('target-picker-framework-search'), {
+      target: { value: 'zzz' },
+    });
     expect(screen.getByText('mySkills.targetPicker.noFrameworks')).toBeInTheDocument();
-    fireEvent.change(screen.getByTestId('target-picker-framework-search'), { target: { value: 'nurs' } });
+    fireEvent.change(screen.getByTestId('target-picker-framework-search'), {
+      target: { value: 'nurs' },
+    });
     fireEvent.click(screen.getByTestId('target-picker-framework-fw'));
     fireEvent.change(screen.getByTestId('target-picker-role-search'), { target: { value: 'lea' } });
-    expect(within(screen.getByTestId('target-picker-roles')).getAllByRole('button')).toHaveLength(1);
+    expect(within(screen.getByTestId('target-picker-roles')).getAllByRole('button')).toHaveLength(
+      1,
+    );
     fireEvent.change(screen.getByTestId('target-picker-role-search'), { target: { value: 'zzz' } });
     expect(screen.getByText('mySkills.targetPicker.noRoleMatch')).toBeInTheDocument();
   });

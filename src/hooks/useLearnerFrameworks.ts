@@ -1,9 +1,17 @@
-import { useMemo } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import { AppInitializer } from '../AppInitializer';
 import { ChannelManager } from '../services/ChannelManager';
-import { competencyFrameworkReadKey, FRAMEWORK_STALE_MS, readCompetencyFramework } from '../services/skill/competencyFrameworkRead';
-import { frameworkNameOf, searchLearnerFrameworks, type FrameworkOption } from '../services/skill/learnerFrameworks';
+import {
+  competencyFrameworkReadKey,
+  FRAMEWORK_STALE_MS,
+  readCompetencyFramework,
+} from '../services/skill/competencyFrameworkRead';
+import {
+  frameworkNameOf,
+  searchLearnerFrameworks,
+  type FrameworkOption,
+} from '../services/skill/learnerFrameworks';
 
 /**
  * The org's Live competency frameworks matching `query` (searched on the server). The channel is
@@ -12,7 +20,7 @@ import { frameworkNameOf, searchLearnerFrameworks, type FrameworkOption } from '
  */
 export function useLearnerFrameworkSearch(
   query: string,
-  enabled: boolean
+  enabled: boolean,
 ): { frameworks: FrameworkOption[]; isLoading: boolean; isError: boolean } {
   const channel = ChannelManager.getChannelId() ?? '';
   const q = useQuery({
@@ -30,7 +38,9 @@ export function useLearnerFrameworkSearch(
  * framework already on the page costs nothing. An unreadable framework keeps its id.
  */
 export function useFrameworkNames(frameworkIds: string[]): (frameworkId: string) => string {
-  const key = JSON.stringify([...new Set(frameworkIds.filter(Boolean))].sort((a, b) => a.localeCompare(b)));
+  const key = JSON.stringify(
+    [...new Set(frameworkIds.filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+  );
   const ids = useMemo(() => JSON.parse(key) as string[], [key]);
   const names = useQueries({
     queries: ids.map((id) => ({

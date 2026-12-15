@@ -24,7 +24,10 @@ export const FRAMEWORK_PAGE = 50;
  * searched on the server so an org with many frameworks never has to load them all. Ported from
  * the portal's `services/skill/learnerFrameworks.ts`.
  */
-export async function searchLearnerFrameworks(channel: string, query: string): Promise<FrameworkOption[]> {
+export async function searchLearnerFrameworks(
+  channel: string,
+  query: string,
+): Promise<FrameworkOption[]> {
   const res: ApiResponse<FrameworkSearchWire> = await getClient().post('/composite/v1/search', {
     request: {
       filters: { objectType: ['CompetencyFramework'], status: ['Live'], channel: [channel] },
