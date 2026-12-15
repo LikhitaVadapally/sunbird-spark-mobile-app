@@ -1,7 +1,7 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { AppInitializer } from '../AppInitializer';
-import { ChannelManager } from '../services/ChannelManager';
+import { useAuth } from '../contexts/AuthContext';
 import {
   competencyFrameworkReadKey,
   FRAMEWORK_STALE_MS,
@@ -12,25 +12,46 @@ import {
   searchLearnerFrameworks,
   type FrameworkOption,
 } from '../services/skill/learnerFrameworks';
+import { useUser } from './useUser';
 
 /**
- * The org's Live competency frameworks matching `query` (searched on the server). The channel is
- * the one `AppInitializer` resolved from the learner's profile. `enabled` keeps the sheet from
- * searching until it is open. Ported from the portal's `hooks/useLearnerFrameworks.ts`.
+ * The signed-in learner's root org, read from their profile like the portal does. Not
+ * `ChannelManager`: that is resolved once at app start, so it stays on the default tenant when the
+ * learner signs in afterwards, and it can be a sub-org (`organisations[0]`).
+ */
+function useLearnerChannel(): { channel: string; isLoading: boolean } {
+  const { userId } = useAuth();
+  const { data: profile, isLoading } = useUser(userId);
+  const rootOrg = profile?.rootOrg as { hashTagId?: string } | undefined;
+  const channel = (profile?.rootOrgId as string | undefined) || rootOrg?.hashTagId || '';
+  return { channel, isLoading: Boolean(userId) && isLoading };
+}
+
+/**
+ * The org's Live competency frameworks matching `query` (searched on the server), in the
+ * learner's root org. `enabled` keeps the sheet from searching until it is open. With no org to
+ * search in (profile unreadable, e.g. offline) it reports an error rather than loading forever.
+ * Ported from the portal's `hooks/useLearnerFrameworks.ts`.
  */
 export function useLearnerFrameworkSearch(
   query: string,
   enabled: boolean,
-): { frameworks: FrameworkOption[]; isLoading: boolean; isError: boolean } {
-  const channel = ChannelManager.getChannelId() ?? '';
+): { frameworks: FrameworkOption[]; isLoading: boolean; isError: boolean; isPlaceholder: boolean } {
+  const { channel, isLoading: channelLoading } = useLearnerChannel();
   const q = useQuery({
     queryKey: ['learnerFrameworks', channel, query.trim().toLowerCase()],
     queryFn: () => searchLearnerFrameworks(channel, query),
-    enabled: enabled && Boolean(channel) && AppInitializer.isInitialized(),
+    enabled: enabled && Boolean(channel),
     staleTime: FRAMEWORK_STALE_MS,
     placeholderData: (prev) => prev,
   });
-  return { frameworks: q.data ?? [], isLoading: !channel || q.isLoading, isError: q.isError };
+  return {
+    frameworks: q.data ?? [],
+    isLoading: enabled && (channelLoading || q.isLoading),
+    isError: q.isError || (enabled && !channel && !channelLoading),
+    /** Still showing an earlier search's results while this one loads. */
+    isPlaceholder: q.isPlaceholderData,
+  };
 }
 
 /**

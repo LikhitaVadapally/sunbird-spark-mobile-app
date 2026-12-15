@@ -690,7 +690,8 @@
       "noRoles": "Esta estrutura ainda não tem funções",
       "noRoleMatch": "Nenhuma função corresponde",
       "back": "Voltar",
-      "loadError": "Não foi possível carregar as estruturas."
+      "loadError": "Não foi possível carregar as estruturas.",
+      "rolesLoadError": "Não foi possível carregar as funções desta estrutura."
     },
     "nextStepsChoose": "Mostrar próximos passos para",
     "roleSaveError": "Não foi possível guardar esta função. Tente novamente.",

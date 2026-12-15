@@ -21,6 +21,30 @@ interface TargetRoleSheetProps {
 const k = (key: string) => `mySkills.targetPicker.${key}`;
 
 /**
+ * The frameworks to list, with the home framework pinned first while nothing is searched - if it
+ * is one the learner may pick from: one of the org's Live frameworks, or the current role's own.
+ */
+function arrangeFrameworks(
+  frameworks: FrameworkOption[],
+  opts: {
+    homeFrameworkId: string | undefined;
+    currentFrameworkId: string | undefined;
+    searching: boolean;
+    nameOf: (id: string) => string;
+  },
+): FrameworkOption[] {
+  const { homeFrameworkId, currentFrameworkId, searching, nameOf } = opts;
+  if (searching || !homeFrameworkId) return frameworks;
+  const listed = frameworks.find((f) => f.id === homeFrameworkId);
+  const pinned =
+    listed ??
+    (homeFrameworkId === currentFrameworkId
+      ? { id: homeFrameworkId, name: nameOf(homeFrameworkId) }
+      : undefined);
+  return pinned ? [pinned, ...frameworks.filter((f) => f.id !== homeFrameworkId)] : frameworks;
+}
+
+/**
  * "Add a target role" from any of the org's frameworks, as a full-height sheet in two searchable
  * steps - framework, then role. Listing every role at once would take a `role/list` per framework,
  * which does not scale to an org with many. Ported from the portal's `targetPicker/TargetRolePicker`.
@@ -36,20 +60,23 @@ export const TargetRoleSheet: React.FC<TargetRoleSheetProps> = ({
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<string>();
   const searchFor = useDebounce(query, 300);
-  const { frameworks, isLoading, isError } = useLearnerFrameworkSearch(searchFor, open);
+  const { frameworks, isLoading, isError, isPlaceholder } = useLearnerFrameworkSearch(
+    searchFor,
+    open,
+  );
   const nameOf = useFrameworkNames(homeFrameworkId ? [homeFrameworkId] : []);
 
-  // The current role's framework is pinned first while nothing is searched.
-  let list: FrameworkOption[] = frameworks;
-  if (homeFrameworkId && !searchFor.trim()) {
-    const home = frameworks.find((f) => f.id === homeFrameworkId) ?? {
-      id: homeFrameworkId,
-      name: nameOf(homeFrameworkId),
-    };
-    list = [home, ...frameworks.filter((f) => f.id !== homeFrameworkId)];
-  }
-  // One framework in the org: nothing to choose, so go straight to its roles.
-  const onlyOne = !searchFor.trim() && !isLoading && list.length === 1 ? list[0]?.id : undefined;
+  const currentFrameworkId = gap?.current?.frameworkId;
+  const list = arrangeFrameworks(frameworks, {
+    homeFrameworkId,
+    currentFrameworkId,
+    searching: Boolean(searchFor.trim()),
+    nameOf,
+  });
+  // One framework in the org: nothing to choose, so go straight to its roles. Only on a real
+  // answer - not while loading, on an error, or from an earlier search's results.
+  const settled = !searchFor.trim() && !query.trim() && !isLoading && !isError && !isPlaceholder;
+  const onlyOne = settled && frameworks.length === 1 && list.length === 1 ? list[0]?.id : undefined;
   const selected = picked ?? onlyOne;
   const counts = targetCounts(gap);
 
@@ -79,7 +106,7 @@ export const TargetRoleSheet: React.FC<TargetRoleSheetProps> = ({
         {list.map((f) => {
           const count = counts[f.id] ?? 0;
           const sub = [
-            f.id === homeFrameworkId ? t(k('yourFramework')) : '',
+            f.id === currentFrameworkId ? t(k('yourFramework')) : '',
             count > 0 ? t(k('targetCount'), { count }) : '',
           ]
             .filter(Boolean)

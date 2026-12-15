@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CompetencyFrameworkMeta, RoleGap, SkillGap } from '../../types/skillServiceTypes';
 import { TargetRoleSheet } from './TargetRoleSheet';
@@ -17,6 +17,7 @@ const searched = vi.fn();
 vi.mock('../../hooks/useLearnerFrameworks', () => ({
   useLearnerFrameworkSearch: (q: string, enabled: boolean) => {
     searched(q, enabled);
+    if (searchError) return { frameworks: [], isLoading: false, isError: true };
     return {
       frameworks: org.filter((f) => f.name.toLowerCase().includes(q.trim().toLowerCase())),
       isLoading: false,
@@ -51,10 +52,10 @@ const metas: Record<string, CompetencyFrameworkMeta> = {
   empty: meta('empty', {}),
 };
 vi.mock('../../hooks/useSkillProfile', () => ({
-  useSkillFrameworks: (ids: string[]) => ({
-    metas: { [ids[0]!]: metas[ids[0]!] },
-    isLoading: false,
-  }),
+  useSkillFrameworks: (ids: string[]) =>
+    rolesError
+      ? { metas: {}, isLoading: false, isError: true }
+      : { metas: { [ids[0]!]: metas[ids[0]!] }, isLoading: false },
 }));
 
 const t = (k: string, p?: Record<string, unknown>) => (p ? `${k} ${JSON.stringify(p)}` : k);
@@ -87,8 +88,13 @@ const openSheet = (homeFrameworkId: string | undefined = 'fw') => {
   fireEvent.click(screen.getByTestId('add-target-role'));
 };
 
+let searchError = false;
+let rolesError = false;
+
 beforeEach(() => {
   vi.clearAllMocks();
+  searchError = false;
+  rolesError = false;
   org = [
     { id: 'empty', name: 'Admin' },
     { id: 'fw', name: 'Nursing' },
@@ -172,5 +178,44 @@ describe('TargetRoleSheet', () => {
     openSheet();
     fireEvent.click(screen.getByLabelText('close'));
     expect(screen.queryByTestId('target-picker')).not.toBeInTheDocument();
+  });
+
+  // With no current role, the home framework is only the one the learner has most skills in.
+  it("doesn't call a fallback framework the current role's, and pins it only if the org offers it", () => {
+    const noRole: SkillGap = { frameworkId: '', targets: [], resolved: true };
+    render(<TargetRoleSheet gap={noRole} homeFrameworkId="rx" onAdd={onAdd} t={t} />);
+    fireEvent.click(screen.getByTestId('add-target-role'));
+    expect(
+      within(screen.getByTestId('target-picker-frameworks')).getAllByRole('button')[0],
+    ).toHaveTextContent('Pharmacy');
+    expect(screen.queryByText('mySkills.targetPicker.yourFramework')).not.toBeInTheDocument();
+    cleanup();
+    render(<TargetRoleSheet gap={noRole} homeFrameworkId="elsewhere" onAdd={onAdd} t={t} />);
+    fireEvent.click(screen.getByTestId('add-target-role'));
+    expect(screen.queryByTestId('target-picker-framework-elsewhere')).not.toBeInTheDocument();
+  });
+
+  it("shows the error, and doesn't jump into the home framework, when the search fails", () => {
+    searchError = true;
+    openSheet();
+    expect(screen.getByText('mySkills.targetPicker.loadError')).toBeInTheDocument();
+    expect(screen.queryByTestId('target-picker-roles')).not.toBeInTheDocument();
+  });
+
+  it("says a framework's roles failed to load, rather than that it has none", () => {
+    rolesError = true;
+    openSheet();
+    fireEvent.click(screen.getByTestId('target-picker-framework-rx'));
+    expect(screen.getByText('mySkills.targetPicker.rolesLoadError')).toBeInTheDocument();
+    expect(screen.queryByTestId('target-picker-no-roles')).not.toBeInTheDocument();
+  });
+
+  it('greys out taken roles', () => {
+    openSheet();
+    fireEvent.click(screen.getByTestId('target-picker-framework-rx'));
+    expect(screen.getByText('Pharmacy Officer')).toHaveClass(
+      'trs-row-title',
+      'trs-row-title--muted',
+    );
   });
 });

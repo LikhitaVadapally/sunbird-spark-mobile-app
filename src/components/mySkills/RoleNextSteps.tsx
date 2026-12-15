@@ -20,6 +20,18 @@ interface RoleNextStepsProps {
 /** Past this many roles the tabs wrap into a wall, so the phone's own picker takes over. */
 export const MAX_ROLE_TABS = 4;
 
+/** A tab's text: roles from different frameworks can share a name, and only then is it added. */
+const tabLabel = (
+  code: string,
+  roles: string[],
+  roleName: (code: string) => string,
+  frameworkName?: (code: string) => string,
+) => {
+  const name = roleName(code);
+  const clash = roles.filter((other) => roleName(other) === name).length > 1;
+  return clash ? [name, frameworkName?.(code)].filter(Boolean).join(' · ') : name;
+};
+
 /**
  * The courses and paths that close one role's gap, best first.
  *
@@ -65,7 +77,7 @@ export const RoleNextSteps: React.FC<RoleNextStepsProps> = ({
             onClick={() => onSelectRole(code)}
             data-testid={`role-option-${code}`}
           >
-            {roleName(code)}
+            {tabLabel(code, roles, roleName, frameworkName)}
           </button>
         ))}
       </div>

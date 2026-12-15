@@ -17,7 +17,7 @@ interface RoleStepProps {
 /** Step 2: one framework's live roles, filtered on the device as the learner types. */
 export const RoleStep: React.FC<RoleStepProps> = ({ frameworkId, gap, onPick, disabled, t }) => {
   const [query, setQuery] = useState('');
-  const { metas, isLoading } = useSkillFrameworks([frameworkId]);
+  const { metas, isLoading, isError } = useSkillFrameworks([frameworkId]);
   const meta = metas[frameworkId];
   const added = new Set(
     (gap?.targets ?? []).filter((x) => x.frameworkId === frameworkId).map((x) => x.role),
@@ -37,7 +37,13 @@ export const RoleStep: React.FC<RoleStepProps> = ({ frameworkId, gap, onPick, di
   }, [meta, query]);
 
   let body: React.ReactNode;
-  if (isLoading && !meta)
+  if (isError && !meta)
+    body = (
+      <p className="trs-note trs-note--error" role="alert">
+        {t(k('rolesLoadError'))}
+      </p>
+    );
+  else if (isLoading && !meta)
     body = (
       <div className="trs-spinner">
         <IonSpinner name="crescent" />
@@ -67,7 +73,7 @@ export const RoleStep: React.FC<RoleStepProps> = ({ frameworkId, gap, onPick, di
                 data-testid={`target-picker-role-${r.code}`}
               >
                 <span className="trs-row-text">
-                  <span className={`trs-row-title${state ? 'trs-row-title--muted' : ''}`}>
+                  <span className={state ? 'trs-row-title trs-row-title--muted' : 'trs-row-title'}>
                     {r.name}
                   </span>
                   <span className="trs-row-sub">{t(k('skillCount'), { count: r.skills })}</span>

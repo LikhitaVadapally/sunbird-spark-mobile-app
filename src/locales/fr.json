@@ -690,7 +690,8 @@
       "noRoles": "Ce référentiel n'a pas encore de rôles",
       "noRoleMatch": "Aucun rôle ne correspond",
       "back": "Retour",
-      "loadError": "Impossible de charger les référentiels."
+      "loadError": "Impossible de charger les référentiels.",
+      "rolesLoadError": "Impossible de charger les rôles de ce référentiel."
     },
     "nextStepsChoose": "Afficher les prochaines étapes pour",
     "roleSaveError": "Impossible d'enregistrer ce rôle. Veuillez réessayer.",

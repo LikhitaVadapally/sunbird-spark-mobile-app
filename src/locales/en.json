@@ -364,7 +364,8 @@
       "noRoles": "This framework has no roles yet",
       "noRoleMatch": "No roles match",
       "back": "Back",
-      "loadError": "Couldn't load the frameworks."
+      "loadError": "Couldn't load the frameworks.",
+      "rolesLoadError": "Couldn't load this framework's roles."
     },
     "nextStepsChoose": "Show next steps for",
     "roleSaveError": "Couldn't save this role. Please try again.",
