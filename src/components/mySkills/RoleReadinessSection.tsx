@@ -2,10 +2,18 @@ import React, { useMemo, useState } from 'react';
 import { IonToast } from '@ionic/react';
 import { useSkillFrameworks, useSkillLabels, useSkillProfile } from '../../hooks/useSkillProfile';
 import { useSkillGap, useSkillRecommend, useUpdateTargetRoles } from '../../hooks/useRoleReadiness';
-import { addableRoles, buildRoleCards, pickRoleFramework } from '../../services/skill/roleReadiness';
+import { useFrameworkNames, useLearnerFrameworkSearch } from '../../hooks/useLearnerFrameworks';
+import {
+  buildRoleCards,
+  gapFrameworkIds,
+  pickRoleFramework,
+  roleKey,
+  type TargetChange,
+} from '../../services/skill/roleReadiness';
 import { RoleReadinessCard } from './RoleReadinessCard';
 import { RoleNextSteps } from './RoleNextSteps';
 import { RoleHistorySheet } from './RoleHistorySheet';
+import { TargetRoleSheet } from './TargetRoleSheet';
 import type { SkillLabel } from '../../services/skill';
 import type { RankedCandidate } from '../../types/skillServiceTypes';
 import type { LPTFunction } from '../learningPath/lpTFunction';
@@ -21,7 +29,8 @@ interface RoleReadinessSectionProps {
  * How ready the learner is for the role an admin assigned them and the roles they aim for, and
  * what to take next. Ported from the portal's `components/mySkills/RoleReadinessSection.tsx`.
  *
- * Hidden when there is nothing to say: no assigned role, no targets, and no live role to aim at.
+ * Hidden when there is nothing to say: no assigned role, no targets, and no framework in the org
+ * to take a target from.
  */
 export const RoleReadinessSection: React.FC<RoleReadinessSectionProps> = ({ labelOf, onOpenCandidate, t }) => {
   const { skills } = useSkillProfile();
@@ -30,31 +39,34 @@ export const RoleReadinessSection: React.FC<RoleReadinessSectionProps> = ({ labe
   // Cards scroll in one row, like "Skills you could gain next"; "View all" stacks them instead.
   const [showAll, setShowAll] = useState(false);
 
-  const frameworkId = pickRoleFramework(gap?.frameworkId ?? '', skills);
-  const { metas } = useSkillFrameworks(frameworkId ? [frameworkId] : []);
-  const meta = frameworkId ? metas[frameworkId] : undefined;
-
-  const cards = useMemo(() => buildRoleCards(gap, meta), [gap, meta]);
+  // Targets can come from any framework, so names and roles load for every framework in use.
+  const frameworkIds = useMemo(() => gapFrameworkIds(gap), [gap]);
+  const homeFrameworkId = pickRoleFramework(gap?.frameworkId ?? '', skills);
+  const { metas } = useSkillFrameworks(frameworkIds);
+  const frameworkName = useFrameworkNames(frameworkIds);
+  const cards = useMemo(() => buildRoleCards(gap, metas, frameworkName), [gap, metas, frameworkName]);
   const assigned = cards.find((c) => c.kind === 'assigned');
   const targets = cards.filter((c) => c.kind === 'target');
-  const addable = addableRoles(meta, gap);
-  const roleName = (code: string) => meta?.roleNames[code] ?? code;
+  // Whether the org has any framework to take a target from, for a learner with no roles yet.
+  const { frameworks } = useLearnerFrameworkSearch('', cards.length === 0);
   // The page's names cover only frameworks the learner already has skills or paths in; a role's
   // framework may be neither, so its names are loaded here and tried first (portal `f6a8ad84`).
-  const { labelOf: roleLabelOf } = useSkillLabels(frameworkId ? [frameworkId] : []);
-  const nameOf = (code: string) => {
+  const { labelOf: roleLabelOf } = useSkillLabels(frameworkIds);
+  const nameOf = (code: string, frameworkId: string) => {
     const own = roleLabelOf(code, frameworkId);
     return own.resolved ? own.name : labelOf(code, frameworkId).name;
   };
 
-  // Next steps only make sense for a role with something still to earn.
-  const actionable = cards.filter((c) => c.gap.measurable && c.gap.outstanding.length > 0).map((c) => c.code);
+  // Next steps only make sense for a role with something still to earn. The same code can sit in
+  // two frameworks, so roles are told apart by framework too.
+  const actionable = cards.filter((c) => c.gap.measurable && c.gap.outstanding.length > 0);
+  const byKey = new Map(actionable.map((c) => [roleKey(c.frameworkId, c.code), c]));
   const [selected, setSelected] = useState<string>();
-  const activeRole = selected && actionable.includes(selected) ? selected : actionable[0];
-  const { recommendation } = useSkillRecommend(frameworkId, activeRole);
+  const active = (selected ? byKey.get(selected) : undefined) ?? actionable[0];
+  const { recommendation } = useSkillRecommend(active?.frameworkId, active?.code);
 
-  const update = useUpdateTargetRoles(frameworkId, gap);
-  const change = (c: { add?: string; remove?: string }) => update.mutate(c, { onError: () => setSaveFailed(true) });
+  const update = useUpdateTargetRoles(gap);
+  const change = (c: TargetChange) => update.mutate(c, { onError: () => setSaveFailed(true) });
 
   if (isLoading) return null;
   if (isError) {
@@ -67,7 +79,7 @@ export const RoleReadinessSection: React.FC<RoleReadinessSectionProps> = ({ labe
       </div>
     );
   }
-  if (cards.length === 0 && addable.length === 0) return null;
+  if (cards.length === 0 && frameworks.length === 0) return null;
 
   return (
     <section className="ms-roles" data-testid="role-readiness">
@@ -92,17 +104,17 @@ export const RoleReadinessSection: React.FC<RoleReadinessSectionProps> = ({ labe
         <RoleReadinessCard
           kind="assigned"
           {...(assigned ? { card: assigned } : {})}
-          nameOf={nameOf}
+          nameOf={(code) => nameOf(code, assigned?.frameworkId ?? '')}
           footer={<RoleHistorySheet t={t} />}
           t={t}
         />
         {targets.map((card) => (
           <RoleReadinessCard
-            key={card.code}
+            key={roleKey(card.frameworkId, card.code)}
             kind="target"
             card={card}
-            nameOf={nameOf}
-            onRemove={() => change({ remove: card.code })}
+            nameOf={(code) => nameOf(code, card.frameworkId)}
+            onRemove={() => change({ frameworkId: card.frameworkId, remove: card.code })}
             isRemoving={update.isPending}
             t={t}
           />
@@ -114,32 +126,21 @@ export const RoleReadinessSection: React.FC<RoleReadinessSectionProps> = ({ labe
         </p>
       )}
 
-      {addable.length > 0 && (
-        <select
-          className="ms-roles-add"
-          value=""
-          disabled={update.isPending}
-          onChange={(e) => {
-            if (e.target.value) change({ add: e.target.value });
-          }}
-          aria-label={t('mySkills.addTarget')}
-          data-testid="add-target-role"
-        >
-          <option value="">{t('mySkills.addTarget')}</option>
-          {addable.map((code) => (
-            <option key={code} value={code}>
-              {roleName(code)}
-            </option>
-          ))}
-        </select>
-      )}
+      <TargetRoleSheet
+        gap={gap}
+        {...(homeFrameworkId ? { homeFrameworkId } : {})}
+        onAdd={(frameworkId, code) => change({ frameworkId, add: code })}
+        disabled={update.isPending}
+        t={t}
+      />
 
-      {activeRole && recommendation && recommendation.candidates.length > 0 && (
+      {active && recommendation && recommendation.candidates.length > 0 && (
         <RoleNextSteps
           candidates={recommendation.candidates}
-          roles={actionable}
-          activeRole={activeRole}
-          roleName={roleName}
+          roles={[...byKey.keys()]}
+          activeRole={roleKey(active.frameworkId, active.code)}
+          roleName={(key) => byKey.get(key)?.name ?? key}
+          frameworkName={(key) => byKey.get(key)?.frameworkName ?? ''}
           onSelectRole={setSelected}
           onOpen={onOpenCandidate}
           t={t}

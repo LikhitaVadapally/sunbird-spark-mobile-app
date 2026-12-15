@@ -71,7 +71,8 @@ export function normaliseProfile(response: SkillProfileResponse | undefined | nu
     }));
 }
 
-function normaliseRoleGap(raw: RoleGapWire | null | undefined): RoleGap | undefined {
+/** `fallbackFrameworkId`: the gap's own framework, for builds that do not tag each role. */
+function normaliseRoleGap(raw: RoleGapWire | null | undefined, fallbackFrameworkId: string): RoleGap | undefined {
   if (!raw?.role) return undefined;
   const outstanding = (raw.outstanding ?? []).filter((s): s is string => Boolean(s));
   const rowsWith = (status: string) =>
@@ -79,6 +80,7 @@ function normaliseRoleGap(raw: RoleGapWire | null | undefined): RoleGap | undefi
   const gapMissing = rowsWith(GAP_STATUS.missing);
   return {
     role: raw.role,
+    frameworkId: raw.frameworkId || fallbackFrameworkId,
     // Older builds omit `resolved`; a numeric readiness is then the only evidence it was measured.
     measurable: raw.resolved ?? typeof raw.readiness === 'number',
     readiness: typeof raw.readiness === 'number' ? raw.readiness : 0,
@@ -103,9 +105,9 @@ export function normaliseGap(response: SkillGapResponse | undefined | null): Ski
     ? response
     : response?.result;
   const frameworkId = body?.frameworkId ?? '';
-  const current = normaliseRoleGap(body?.current);
+  const current = normaliseRoleGap(body?.current, frameworkId);
   const targets = (body?.targets ?? [])
-    .map(normaliseRoleGap)
+    .map((raw) => normaliseRoleGap(raw, frameworkId))
     .filter((r): r is RoleGap => Boolean(r));
   return {
     frameworkId,

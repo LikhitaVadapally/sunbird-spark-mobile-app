@@ -26,6 +26,20 @@ describe('normaliseProfile', () => {
     expect(normaliseProfile({ result: { skills: [{ skillId: 'a' }] } })).toHaveLength(1);
   });
 
+  // Targets can come from any framework (lern 2a2206e); older builds tag none, so the gap's own fills in.
+  it("keeps each role's framework, falling back to the gap's", () => {
+    const g = normaliseGap({
+      frameworkId: 'fw',
+      current: { role: 'nurse', readiness: 100 },
+      targets: [{ role: 'officer', readiness: 50 }, { role: 'dispenser', frameworkId: 'rx', readiness: 0 }],
+    });
+    expect(g.current?.frameworkId).toBe('fw');
+    expect(g.targets.map((x) => [x.role, x.frameworkId])).toEqual([
+      ['officer', 'fw'],
+      ['dispenser', 'rx'],
+    ]);
+  });
+
   it('drops entries with no skillId', () => {
     const out = normaliseProfile({ skills: [{ sourceType: 'COURSE' }, { skillId: 'a' }] });
     expect(out.map((s) => s.skillId)).toEqual(['a']);
