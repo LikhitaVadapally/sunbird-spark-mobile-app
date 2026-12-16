@@ -124,22 +124,9 @@ export const LPCourseRow: React.FC<LPCourseRowProps> = ({
   const disabled = status === 'locked';
   const done = DONE.has(status);
   const open = disabled ? undefined : onClick;
-  const onKeyDown = open
-    ? (e: React.KeyboardEvent) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          open();
-        }
-      }
-    : undefined;
-  return (
-    <div
-      role={open ? 'button' : undefined}
-      tabIndex={open ? 0 : undefined}
-      className={`lp-course-row${compact ? ' lp-course-row--compact' : ''}${disabled ? ' lp-course-row--locked' : ''}`}
-      onClick={open}
-      onKeyDown={onKeyDown}
-    >
+  const className = `lp-course-row${compact ? ' lp-course-row--compact' : ''}${disabled ? ' lp-course-row--locked' : ''}`;
+  const content = (
+    <>
       <div className="lp-course-row-main">
         <div className="lp-course-row-name-row">
           <span className="lp-course-row-name">{course.name}</span>
@@ -157,7 +144,15 @@ export const LPCourseRow: React.FC<LPCourseRowProps> = ({
       ) : (
         <FullProgress disabled={disabled} status={status} ctaKey={CTA_KEY[status]} lockedLabel={lockedLabel} t={t} />
       )}
-    </div>
+    </>
+  );
+  // A row the learner can open is a real button; a locked or static row is plain content.
+  return open ? (
+    <button type="button" className={`ui-button-reset ${className}`} onClick={open}>
+      {content}
+    </button>
+  ) : (
+    <div className={className}>{content}</div>
   );
 };
 

@@ -218,6 +218,24 @@ export function useContentView({
     [collectionId, contentId, contextId, userId, mimeType, sendAssess, patchSummary, confirmEnrolment, invalidateSummary]
   );
 
+  // START: a replay within the same mount is a new attempt, so drop the previous
+  // attempt's id and accumulated events; open the view once per mount.
+  const handleStart = useCallback(
+    (event: TelemetryEvent) => {
+      if (!collectionId || !contentId || !contextId || !userId) return;
+      const ets = startTimestampOf(event);
+      if (ets != null) assessmentTsRef.current = ets;
+      attemptIdRef.current = null;
+      assessEventsRef.current = [];
+      summaryScoreRef.current = null;
+      if (!startedRef.current) {
+        startedRef.current = true;
+        void viewerService.viewStart({ userId, contentId, collectionId, contextId });
+      }
+    },
+    [collectionId, contentId, contextId, userId]
+  );
+
   return useCallback(
     (event: TelemetryEvent) => {
       if (skipContentStateUpdate) return;
@@ -231,17 +249,7 @@ export function useContentView({
       const eidUpper = eventIdOf(event);
 
       if (eidUpper === 'START') {
-        const ets = startTimestampOf(event);
-        if (ets != null) assessmentTsRef.current = ets;
-        // A replay within the same mount is a new attempt, so drop the previous
-        // attempt's id and accumulated events.
-        attemptIdRef.current = null;
-        assessEventsRef.current = [];
-        summaryScoreRef.current = null;
-        if (!startedRef.current) {
-          startedRef.current = true;
-          void viewerService.viewStart({ userId, contentId, collectionId, contextId });
-        }
+        handleStart(event);
         return;
       }
 
@@ -274,6 +282,7 @@ export function useContentView({
       contentType,
       currentContentStatus,
       sendAssess,
+      handleStart,
       handleEnd,
     ]
   );

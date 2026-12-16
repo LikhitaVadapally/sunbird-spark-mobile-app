@@ -81,13 +81,16 @@ describe('LPCourseRow', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  it('supports keyboard activation (Enter/Space)', () => {
-    const onClick = vi.fn();
-    render(<LPCourseRow course={course} status="active" pct={0} onClick={onClick} t={t} />);
+  it('renders an openable row as a native button, so the keyboard works without extra handlers', () => {
+    render(<LPCourseRow course={course} status="active" pct={0} onClick={vi.fn()} t={t} />);
     const row = screen.getByRole('button');
-    fireEvent.keyDown(row, { key: 'Enter' });
-    fireEvent.keyDown(row, { key: ' ' });
-    expect(onClick).toHaveBeenCalledTimes(2);
+    expect(row.tagName).toBe('BUTTON');
+    expect(row).toHaveAttribute('type', 'button');
+  });
+
+  it('renders a locked row as plain content, not a button', () => {
+    render(<LPCourseRow course={course} status="locked" pct={0} onClick={vi.fn()} t={t} />);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   describe('compact (Overview step list)', () => {
