@@ -180,6 +180,34 @@ describe('LearningPathPlayerPage', () => {
     }
   });
 
+  // Course 2 is waived by the prior assessment ("You already hold"): Next still goes there - the
+  // learner chose to click - but finishing leaf2 does not carry them into it by itself.
+  const waivedNext = (contentStatus: Record<string, number> = {}) => {
+    const lp = twoLevels('active', contentStatus);
+    return { ...lp, pathSummary: { ...lp.pathSummary, optionalNodes: ['c2'] } };
+  };
+
+  it('Next opens a course the learner already holds', () => {
+    mockUseLearningPath.mockReturnValue(waivedNext());
+    render(<LearningPathPlayerPage />);
+    fireEvent.click(screen.getByText('learningPath.next'));
+    expect(mockRouterPush).toHaveBeenCalledWith('/learning-path/lp1/course/c2/content/c2leaf1', 'none', 'replace');
+  });
+
+  it('does not move on by itself into a course the learner already holds', () => {
+    vi.useFakeTimers();
+    try {
+      mockUseLearningPath.mockReturnValue(waivedNext({ leaf2: 1 }));
+      const { rerender } = render(<LearningPathPlayerPage />);
+      mockUseLearningPath.mockReturnValue(waivedNext({ leaf2: 2 }));
+      rerender(<LearningPathPlayerPage />);
+      vi.advanceTimersByTime(5000);
+      expect(mockRouterPush).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('does not move on when reopening an item that is already complete', () => {
     vi.useFakeTimers();
     try {

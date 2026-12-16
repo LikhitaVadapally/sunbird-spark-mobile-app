@@ -59,19 +59,28 @@ const LearningPathPlayerPage: React.FC = () => {
   const currentIndex = leafIds.indexOf(contentId);
 
   // The whole path in reading order, so Next on a course's last leaf carries on into the next
-  // course (and the next Level once it unlocks) instead of stopping at a dead end. A leaf outside
-  // that order - the prior/outcome assessment, or a waived course - steps within its own course.
-  const pathLeaves = useMemo(
+  // course (and the next Level once it unlocks) instead of stopping at a dead end. Previous/Next
+  // include courses the learner already holds; auto-advance skips them. A leaf outside that order -
+  // the prior/outcome assessment, say - steps within its own course.
+  const navLeaves = useMemo(
+    () => pathLeavesInOrder(lp.model, lp.summaryByCollectionId, lp.pathSummary, lp.levelStatuses, { includeOptional: true }),
+    [lp.model, lp.summaryByCollectionId, lp.pathSummary, lp.levelStatuses]
+  );
+  const advanceLeaves = useMemo(
     () => pathLeavesInOrder(lp.model, lp.summaryByCollectionId, lp.pathSummary, lp.levelStatuses),
     [lp.model, lp.summaryByCollectionId, lp.pathSummary, lp.levelStatuses]
   );
-  const at = pathLeaves.findIndex((l) => l.contentId === contentId && l.courseId === courseId);
   const inCourse = (leaf: string | undefined): PathLeaf | undefined => (leaf ? { courseId, contentId: leaf } : undefined);
-  const prevLeaf = at >= 0 ? pathLeaves[at - 1] : inCourse(currentIndex > 0 ? leafIds[currentIndex - 1] : undefined);
-  const nextLeaf =
-    at >= 0
-      ? pathLeaves[at + 1]
-      : inCourse(currentIndex >= 0 && currentIndex < leafIds.length - 1 ? leafIds[currentIndex + 1] : undefined);
+  const neighbours = (leaves: PathLeaf[]) => {
+    const at = leaves.findIndex((l) => l.contentId === contentId && l.courseId === courseId);
+    if (at >= 0) return { prev: leaves[at - 1], next: leaves[at + 1] };
+    return {
+      prev: inCourse(currentIndex > 0 ? leafIds[currentIndex - 1] : undefined),
+      next: inCourse(currentIndex >= 0 && currentIndex < leafIds.length - 1 ? leafIds[currentIndex + 1] : undefined),
+    };
+  };
+  const { prev: prevLeaf, next: nextLeaf } = neighbours(navLeaves);
+  const advanceLeaf = neighbours(advanceLeaves).next;
 
   const buildContentUrl = (leaf: PathLeaf) =>
     contextIdParam
@@ -90,8 +99,8 @@ const LearningPathPlayerPage: React.FC = () => {
   useAutoAdvanceContent({
     contentId,
     status: currentContentStatus,
-    nextContentId: nextLeaf?.contentId,
-    onAdvance: () => nextLeaf && goToLeaf(nextLeaf),
+    nextContentId: advanceLeaf?.contentId,
+    onAdvance: () => advanceLeaf && goToLeaf(advanceLeaf),
     enabled: lp.enrollment.isEnrolled,
   });
 

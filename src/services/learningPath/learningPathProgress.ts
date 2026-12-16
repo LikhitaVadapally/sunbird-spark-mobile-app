@@ -368,21 +368,24 @@ export interface PathLeaf {
 /**
  * Every leaf of the path in reading order (Level by Level, course by course), for stepping past
  * the end of a course into the next one (ported from the portal's `LearningPathPlayerView`).
- * Courses a prior assessment waived are skipped - a learner should not be dropped into one - and
- * so are Levels still locked, so Next never opens content the path page would not let them start.
+ * Levels still locked are skipped, so nothing opens content the path page would not let them start.
+ * Courses a prior assessment waived are skipped too - auto-advance should not drop a learner into
+ * one - unless `includeOptional` is set: Previous/Next pass it, since a click to revisit is the
+ * learner's choice.
  */
 export function pathLeavesInOrder(
   model: LearningPathModel,
   summaryByCollectionId: Map<string, ViewerSummaryRecord>,
   pathSummary: ViewerSummaryRecord | undefined,
-  levelStatuses: LevelStatusKey[]
+  levelStatuses: LevelStatusKey[],
+  { includeOptional = false }: { includeOptional?: boolean } = {}
 ): PathLeaf[] {
   const optionalNodes = getOptionalNodeIds(pathSummary, summaryByCollectionId);
   return model.levels.flatMap((level, i) =>
     levelStatuses[i] === 'locked'
       ? []
       : level.courses.flatMap((course) =>
-          computeCourseProgress(course, summaryByCollectionId, pathSummary, optionalNodes).optional
+          !includeOptional && computeCourseProgress(course, summaryByCollectionId, pathSummary, optionalNodes).optional
             ? []
             : course.leafIds.map((contentId) => ({ courseId: course.identifier, contentId }))
         )

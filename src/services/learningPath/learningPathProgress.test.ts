@@ -18,7 +18,7 @@ import { LP_HIERARCHY_WITH_ASSESSMENTS } from './__fixtures__/lpHierarchyWithAss
 import { LP_HIERARCHY_NO_ASSESSMENTS } from './__fixtures__/lpHierarchyNoAssessments.fixture';
 import type { LPCourseNode, LevelProgressInfo } from '../../types/learningPathTypes';
 import type { ViewerSummaryRecord } from '../../types/viewerServiceTypes';
-import type { LearningPathModel } from '../../types/learningPathTypes';
+import type { LearningPathModel, LevelStatusKey } from '../../types/learningPathTypes';
 
 function record(overrides: Partial<ViewerSummaryRecord>): ViewerSummaryRecord {
   return {
@@ -365,5 +365,13 @@ describe('pathLeavesInOrder', () => {
   it('leaves out locked Levels and courses a prior assessment waived', () => {
     const waived = { contentStatus: {}, optionalNodes: ['c2'] } as unknown as ViewerSummaryRecord;
     expect(pathLeavesInOrder(model, new Map(), waived, ['active', 'locked']).map((l) => l.contentId)).toEqual(['a', 'b']);
+  });
+
+  it('keeps waived courses when asked to, but still not locked Levels', () => {
+    const waived = { contentStatus: {}, optionalNodes: ['c2'] } as unknown as ViewerSummaryRecord;
+    const leaves = (statuses: LevelStatusKey[]) =>
+      pathLeavesInOrder(model, new Map(), waived, statuses, { includeOptional: true }).map((l) => l.contentId);
+    expect(leaves(['active', 'active'])).toEqual(['a', 'b', 'c', 'd']);
+    expect(leaves(['active', 'locked'])).toEqual(['a', 'b', 'c']);
   });
 });
