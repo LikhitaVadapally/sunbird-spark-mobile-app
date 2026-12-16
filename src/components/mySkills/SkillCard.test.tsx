@@ -27,12 +27,12 @@ const pending: MySkillEntry = {
 const label = { name: 'Hand Hygiene', group: 'Infection Prevention', resolved: true };
 
 describe('SkillCard', () => {
-  it('shows the name, group label, gained status and source', () => {
+  it('shows the name, group label and gained status - without a source label', () => {
     render(<SkillCard entry={gained} label={label} isExpanded={false} onToggle={vi.fn()} onOpenPath={vi.fn()} t={t} />);
     expect(screen.getByText('Hand Hygiene')).toBeInTheDocument();
     expect(screen.getByText('Infection Prevention')).toBeInTheDocument();
     expect(screen.getByText('mySkills.gained')).toBeInTheDocument();
-    expect(screen.getByText('mySkills.source.course')).toBeInTheDocument();
+    expect(screen.queryByText('mySkills.source.course')).not.toBeInTheDocument();
     expect(screen.queryByTestId('skill-card-details')).not.toBeInTheDocument();
   });
 
@@ -61,6 +61,25 @@ describe('SkillCard', () => {
     expect(screen.queryByText('mySkills.alsoTaughtIn')).not.toBeInTheDocument();
     fireEvent.click(screen.getByText('ICU Nurse Induction'));
     expect(onOpenPath).toHaveBeenCalledWith(icu);
+  });
+
+  it('shows one row - the course in its path - when the path and a level also gave the skill', () => {
+    const path = { pathId: 'do_lp', contextId: 'b1', pathName: 'Continental Chef Path' };
+    const entry: MySkillEntry = {
+      ...gained,
+      evidence: [
+        { evidenceId: 'e1', sourceType: 'LEARNING_PATH', sourceId: 'do_lp', sourcePath: path, revoked: false },
+        { evidenceId: 'e2', sourceType: 'COURSE', sourceId: 'do_level', sourceName: 'Italian Level', sourcePath: path, fromContainer: true, revoked: false },
+        { evidenceId: 'e3', sourceType: 'COURSE', sourceId: 'do_c', sourceName: 'Italian Cuisine Basics', sourcePath: path, revoked: false },
+      ],
+      paths: [],
+    };
+    render(<SkillCard entry={entry} label={label} isExpanded onToggle={vi.fn()} onOpenPath={vi.fn()} t={t} />);
+    const rows = screen.getByTestId('skill-evidence').querySelectorAll('li');
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toHaveTextContent('Italian Cuisine Basics');
+    expect(rows[0]).toHaveTextContent('Continental Chef Path');
+    expect(screen.queryByText('Italian Level')).not.toBeInTheDocument();
   });
 
   it('keeps an outside certificate id, and names a known source', () => {

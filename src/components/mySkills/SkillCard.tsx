@@ -2,7 +2,7 @@ import React from 'react';
 import { IonIcon } from '@ionic/react';
 import { checkmark, chevronDownOutline, lockClosedOutline } from 'ionicons/icons';
 import { toSourceKind } from '../../services/skill/mySkills';
-import { alsoTaughtIn } from '../../services/skill/evidenceSources';
+import { alsoTaughtIn, visibleEvidence } from '../../services/skill/evidenceSources';
 import type { MySkillEntry, SkillPathRef, SkillSourceKind } from '../../services/skill/mySkills';
 import type { SkillLabel } from '../../services/skill';
 import type { SkillEvidence } from '../../types/skillServiceTypes';
@@ -85,8 +85,9 @@ const PathLinks: React.FC<{ heading: string; paths: SkillPathRef[]; onOpenPath: 
  * portal's `components/mySkills/SkillCard.tsx`.
  */
 export const SkillCard: React.FC<SkillCardProps> = ({ entry, label, isExpanded, onToggle, onOpenPath, t }) => {
-  const { gained, source, gainedAt, evidence, paths } = entry;
+  const { gained, gainedAt, evidence, paths } = entry;
   const sourceLabel = (kind: string) => t(`mySkills.source.${kind}`);
+  const shownEvidence = visibleEvidence(evidence);
 
   return (
     <div
@@ -104,12 +105,6 @@ export const SkillCard: React.FC<SkillCardProps> = ({ entry, label, isExpanded, 
             <span className={gained ? 'ms-skill-card-status--gained' : 'ms-skill-card-status--pending'}>
               {gained ? t('mySkills.gained') : t('mySkills.pending')}
             </span>
-            {gained && source && (
-              <>
-                <Dot />
-                <span>{sourceLabel(source)}</span>
-              </>
-            )}
             {gained && gainedAt !== undefined && (
               <>
                 <Dot />
@@ -137,11 +132,11 @@ export const SkillCard: React.FC<SkillCardProps> = ({ entry, label, isExpanded, 
             <>
               <div className="ms-skill-card-section" data-testid="skill-evidence">
                 <span className="ms-skill-card-section-title">{t('mySkills.howEarned')}</span>
-                {evidence.length === 0 ? (
+                {shownEvidence.length === 0 ? (
                   <p className="ms-skill-card-muted">{t('mySkills.noEvidence')}</p>
                 ) : (
                   <ul className="ms-skill-card-evidence">
-                    {evidence.map((ev) => {
+                    {shownEvidence.map((ev) => {
                       const row = evidenceRow(ev);
                       return (
                         <li key={ev.evidenceId} className="ms-evidence-item">
