@@ -22,6 +22,47 @@ import LPCertificateCard from '../components/learningPath/LPCertificateCard';
 import LPPathIntro from '../components/learningPath/LPPathIntro';
 import './LearningPathPage.css';
 
+// Primary Start/Resume CTA for an enrolled learner. Prefers `resumeTarget`
+// (the exact last-viewed leaf) so "Resume" genuinely continues where the
+// learner left off; falls back to the first actionable gate when nothing
+// has been touched yet (a fresh enrolment has no Viewer Service summary
+// record yet, so `resumeTarget` is null — this is the COMMON case right
+// after joining, not an edge case).
+function getPrimaryAction(
+  lp: ReturnType<typeof useLearningPath>,
+  nav: {
+    openCourse: (courseId: string, contentId: string) => void;
+    goPrior: () => void;
+    goLevel: (levelId: string) => void;
+    goOutcome: () => void;
+    goComplete: () => void;
+  }
+): { labelKey: string; onClick: () => void } | null {
+  const resume = lp.resumeTarget;
+  if (resume) {
+    return {
+      labelKey: lp.progress.pct > 0 ? 'learningPath.resume' : 'learningPath.start',
+      onClick: () => nav.openCourse(resume.collectionId, resume.contentId),
+    };
+  }
+  if (lp.model.priorAssessment && !lp.priorState.done) {
+    return { labelKey: 'learningPath.startAssessment', onClick: nav.goPrior };
+  }
+  const firstUnlockedLevelIndex = lp.levelStatuses.findIndex((s) => s !== 'locked' && s !== 'completed');
+  if (firstUnlockedLevelIndex >= 0) {
+    const level = lp.model.levels[firstUnlockedLevelIndex];
+    return { labelKey: 'learningPath.start', onClick: () => nav.goLevel(level.identifier) };
+  }
+  if (lp.model.outcomeAssessment && lp.outcomeState.unlocked && !lp.outcomeState.done) {
+    return { labelKey: 'learningPath.startAssessment', onClick: nav.goOutcome };
+  }
+  // A finished path with no certificate has no certificate card, so its summary link lives here.
+  if (lp.certificateUnlocked && lp.enrollment.hasCertTemplate === false) {
+    return { labelKey: 'learningPath.viewCompletionSummary', onClick: nav.goComplete };
+  }
+  return null;
+}
+
 const LearningPathPage: React.FC = () => {
   const { pathId, contextId: contextIdParam } = useParams<{ pathId: string; contextId?: string }>();
   const router = useIonRouter();
@@ -86,38 +127,128 @@ const LearningPathPage: React.FC = () => {
   const priorProgress = lp.priorState.progress;
   const outcomeProgress = lp.outcomeState.progress;
 
-  // Primary Start/Resume CTA for an enrolled learner. Prefers `resumeTarget`
-  // (the exact last-viewed leaf) so "Resume" genuinely continues where the
-  // learner left off; falls back to the first actionable gate when nothing
-  // has been touched yet (a fresh enrolment has no Viewer Service summary
-  // record yet, so `resumeTarget` is null — this is the COMMON case right
-  // after joining, not an edge case).
-  const primaryAction = (() => {
-    if (lp.resumeTarget) {
-      return {
-        labelKey: lp.progress.pct > 0 ? 'learningPath.resume' : 'learningPath.start',
-        onClick: () => openCourse(lp.resumeTarget!.collectionId, lp.resumeTarget!.contentId),
-      };
-    }
-    if (lp.model.priorAssessment && !lp.priorState.done) {
-      return { labelKey: 'learningPath.startAssessment', onClick: goPrior };
-    }
-    const firstUnlockedLevelIndex = lp.levelStatuses.findIndex((s) => s !== 'locked' && s !== 'completed');
-    if (firstUnlockedLevelIndex >= 0) {
-      const level = lp.model.levels[firstUnlockedLevelIndex];
-      return { labelKey: 'learningPath.start', onClick: () => goLevel(level.identifier) };
-    }
-    if (lp.model.outcomeAssessment && lp.outcomeState.unlocked && !lp.outcomeState.done) {
-      return { labelKey: 'learningPath.startAssessment', onClick: goOutcome };
-    }
-    // A finished path with no certificate has no certificate card, so its summary link lives here.
-    if (lp.certificateUnlocked && lp.enrollment.hasCertTemplate === false) {
-      return { labelKey: 'learningPath.viewCompletionSummary', onClick: goComplete };
-    }
-    return null;
-  })();
+  const primaryAction = getPrimaryAction(lp, { openCourse, goPrior, goLevel, goOutcome, goComplete });
 
   const isNotFound = !lp.isLoading && !lp.isError && lp.model.levels.length === 0 && !lp.model.priorAssessment && !lp.model.outcomeAssessment;
+
+  let pathBody: React.ReactNode;
+  if (lp.isCreatorViewingOwnPath) {
+    pathBody = <div className="lp-creator-note">{t('learningPath.creatorCannotEnrol')}</div>;
+  } else if (lp.enrollment.isEnrolled) {
+    pathBody = (
+      <>
+        <LPProgressCard
+          model={lp.model}
+          progressPct={lp.progress.pct}
+          doneLevels={lp.progress.doneLevels}
+          batchEndDate={lp.enrollment.batchEndDate}
+          skillCounts={
+            pathSkills.isLoading || !pathSkills.summary
+              ? undefined
+              : { held: pathSkills.summary.held, total: pathSkills.summary.total }
+          }
+          role={pathSkills.isLoading ? undefined : pathSkills.role}
+          skillName={pathSkills.name}
+          t={t}
+        />
+        <LPLedger
+          model={lp.model}
+          levelProgress={lp.levelProgress}
+          levelStatuses={lp.levelStatuses}
+          priorProgress={priorProgress}
+          priorDone={lp.priorState.done}
+          outcomeProgress={outcomeProgress}
+          outcomeUnlocked={lp.outcomeState.unlocked}
+          summaryByCollectionId={lp.summaryByCollectionId}
+          pathSummary={lp.pathSummary}
+          onOpenPrior={goPrior}
+          onOpenOutcome={lp.model.outcomeAssessment ? goOutcome : undefined}
+          onOpenLevel={goLevel}
+          onOpenCourse={openCourse}
+          heldCodes={pathSkills.heldCodes}
+          skillName={pathSkills.name}
+          isEnrolled={lp.enrollment.isEnrolled}
+          t={t}
+        />
+        <LPCertificateCard
+          unlocked={lp.certificateUnlocked}
+          certPreviewUrl={lp.enrollment.certPreviewUrl}
+          hasCertificate={lp.enrollment.hasCertTemplate}
+          onView={() => setIsCertPreviewOpen(true)}
+          onViewSummary={goComplete}
+          t={t}
+        />
+        {primaryAction && (
+          <div className="lp-bottom-cta-wrap">
+            <button type="button" className="lp-bottom-cta" onClick={primaryAction.onClick}>
+              <span className="lp-bottom-cta-text">{t(primaryAction.labelKey)}</span>
+            </button>
+          </div>
+        )}
+      </>
+    );
+  } else {
+    pathBody = (
+      <>
+        {/* Before joining: what the path is for (its role) and what it holds, so the
+            learner knows what they are signing up to. Every level reads as locked
+            ("Enrol to start") until they join. */}
+        <LPPathIntro
+          model={lp.model}
+          role={pathSkills.isLoading ? undefined : pathSkills.role}
+          skillName={pathSkills.name}
+          t={t}
+        />
+        <LPLedger
+          model={lp.model}
+          levelProgress={lp.levelProgress}
+          levelStatuses={lp.model.levels.map(() => 'locked' as const)}
+          priorProgress={null}
+          priorDone={false}
+          outcomeProgress={null}
+          outcomeUnlocked={false}
+          summaryByCollectionId={lp.summaryByCollectionId}
+          pathSummary={lp.pathSummary}
+          onOpenPrior={promptJoin}
+          onOpenLevel={() => undefined}
+          onOpenCourse={() => undefined}
+          heldCodes={pathSkills.heldCodes}
+          skillName={pathSkills.name}
+          isEnrolled={false}
+          t={t}
+        />
+
+        {isAuthenticated ? (
+          <div className="lp-bottom-cta-wrap">
+            <button type="button" className="lp-bottom-cta" onClick={() => setIsBatchModalOpen(true)}>
+              <span className="lp-bottom-cta-text">{t('learningPath.joinThePath')}</span>
+            </button>
+
+            <BatchSelectSheet
+              isOpen={isBatchModalOpen}
+              onClose={() => { setIsBatchModalOpen(false); setSelectedBatchId(''); }}
+              batches={lp.enrollment.enrollableBatches}
+              loading={lp.enrollment.batchListLoading}
+              error={lp.enrollment.batchListError}
+              selectedBatchId={selectedBatchId}
+              onSelect={setSelectedBatchId}
+              onConfirm={handleJoin}
+              confirming={lp.enrollment.enrol.isPending}
+              confirmError={lp.enrollment.enrol.error?.message}
+              ctaLabel={t('learningPath.joinTheBatch')}
+            />
+          </div>
+        ) : (
+          <div className="lp-anonymous-cta">
+            <p>{t('collection.unlockYourLearning')}</p>
+            <button type="button" className="lp-bottom-cta" onClick={() => router.push('/sign-in', 'forward', 'push')}>
+              <span className="lp-bottom-cta-text">{t('collection.loginToBeginJourney')}</span>
+            </button>
+          </div>
+        )}
+      </>
+    );
+  }
 
   return (
     <IonPage className="lp-page">
@@ -153,135 +284,7 @@ const LearningPathPage: React.FC = () => {
                 </div>
               )}
 
-              {lp.isCreatorViewingOwnPath ? (
-                <div className="lp-creator-note">{t('learningPath.creatorCannotEnrol')}</div>
-              ) : lp.enrollment.isEnrolled ? (
-                <>
-                  <LPProgressCard
-                    model={lp.model}
-                    progressPct={lp.progress.pct}
-                    doneLevels={lp.progress.doneLevels}
-                    batchEndDate={lp.enrollment.batchEndDate}
-                    skillCounts={
-                      pathSkills.isLoading || !pathSkills.summary
-                        ? undefined
-                        : { held: pathSkills.summary.held, total: pathSkills.summary.total }
-                    }
-                    role={pathSkills.isLoading ? undefined : pathSkills.role}
-                    skillName={pathSkills.name}
-                    t={t}
-                  />
-                  <LPLedger
-                    model={lp.model}
-                    levelProgress={lp.levelProgress}
-                    levelStatuses={lp.levelStatuses}
-                    priorProgress={priorProgress}
-                    priorDone={lp.priorState.done}
-                    outcomeProgress={outcomeProgress}
-                    outcomeUnlocked={lp.outcomeState.unlocked}
-                    summaryByCollectionId={lp.summaryByCollectionId}
-                    pathSummary={lp.pathSummary}
-                    onOpenPrior={goPrior}
-                    onOpenOutcome={lp.model.outcomeAssessment ? goOutcome : undefined}
-                    onOpenLevel={goLevel}
-                    onOpenCourse={openCourse}
-                    heldCodes={pathSkills.heldCodes}
-                    skillName={pathSkills.name}
-                    isEnrolled={lp.enrollment.isEnrolled}
-                    t={t}
-                  />
-                  <LPCertificateCard
-                    unlocked={lp.certificateUnlocked}
-                    certPreviewUrl={lp.enrollment.certPreviewUrl}
-                    hasCertificate={lp.enrollment.hasCertTemplate}
-                    onView={() => setIsCertPreviewOpen(true)}
-                    onViewSummary={goComplete}
-                    t={t}
-                  />
-                  {primaryAction && (
-                    <div className="lp-bottom-cta-wrap">
-                      <div
-                        role="button"
-                        tabIndex={0}
-                        className="lp-bottom-cta"
-                        onClick={primaryAction.onClick}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); primaryAction.onClick(); }
-                        }}
-                      >
-                        <span className="lp-bottom-cta-text">{t(primaryAction.labelKey)}</span>
-                      </div>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <>
-                  {/* Before joining: what the path is for (its role) and what it holds, so the
-                      learner knows what they are signing up to. Every level reads as locked
-                      ("Enrol to start") until they join. */}
-                  <LPPathIntro
-                    model={lp.model}
-                    role={pathSkills.isLoading ? undefined : pathSkills.role}
-                    skillName={pathSkills.name}
-                    t={t}
-                  />
-                  <LPLedger
-                    model={lp.model}
-                    levelProgress={lp.levelProgress}
-                    levelStatuses={lp.model.levels.map(() => 'locked' as const)}
-                    priorProgress={null}
-                    priorDone={false}
-                    outcomeProgress={null}
-                    outcomeUnlocked={false}
-                    summaryByCollectionId={lp.summaryByCollectionId}
-                    pathSummary={lp.pathSummary}
-                    onOpenPrior={promptJoin}
-                    onOpenLevel={() => undefined}
-                    onOpenCourse={() => undefined}
-                    heldCodes={pathSkills.heldCodes}
-                    skillName={pathSkills.name}
-                    isEnrolled={false}
-                    t={t}
-                  />
-
-                  {isAuthenticated ? (
-                    <div className="lp-bottom-cta-wrap">
-                      <div
-                        role="button"
-                        tabIndex={0}
-                        className="lp-bottom-cta"
-                        onClick={() => setIsBatchModalOpen(true)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setIsBatchModalOpen(true); }
-                        }}
-                      >
-                        <span className="lp-bottom-cta-text">{t('learningPath.joinThePath')}</span>
-                      </div>
-
-                      <BatchSelectSheet
-                        isOpen={isBatchModalOpen}
-                        onClose={() => { setIsBatchModalOpen(false); setSelectedBatchId(''); }}
-                        batches={lp.enrollment.enrollableBatches}
-                        loading={lp.enrollment.batchListLoading}
-                        error={lp.enrollment.batchListError}
-                        selectedBatchId={selectedBatchId}
-                        onSelect={setSelectedBatchId}
-                        onConfirm={handleJoin}
-                        confirming={lp.enrollment.enrol.isPending}
-                        confirmError={lp.enrollment.enrol.error?.message}
-                        ctaLabel={t('learningPath.joinTheBatch')}
-                      />
-                    </div>
-                  ) : (
-                    <div className="lp-anonymous-cta">
-                      <p>{t('collection.unlockYourLearning')}</p>
-                      <button type="button" className="lp-bottom-cta" onClick={() => router.push('/sign-in', 'forward', 'push')}>
-                        <span className="lp-bottom-cta-text">{t('collection.loginToBeginJourney')}</span>
-                      </button>
-                    </div>
-                  )}
-                </>
-              )}
+              {pathBody}
             </>
           )}
         </main>
@@ -292,7 +295,7 @@ const LearningPathPage: React.FC = () => {
           <div className="lp-cert-preview-header">
             <h2>{t('download.previewCertificate')}</h2>
             <button type="button" className="lp-cert-preview-close" onClick={() => setIsCertPreviewOpen(false)} aria-label={t('close')}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M19 6.41L17.59 5L12 10.59L6.41 5L5 6.41L10.59 12L5 17.59L6.41 19L12 13.41L17.59 19L19 17.59L13.41 12L19 6.41Z" fill="var(--ion-color-dark, #333)" />
               </svg>
             </button>

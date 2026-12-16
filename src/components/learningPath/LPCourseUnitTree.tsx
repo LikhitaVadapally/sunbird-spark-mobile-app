@@ -32,17 +32,15 @@ export const LPCourseUnitTree: React.FC<LPCourseUnitTreeProps> = ({
             />
           </div>
         ) : (
-          <div
+          <button
+            type="button"
             key={node.identifier}
-            role="button"
-            tabIndex={0}
-            className={`lp-unit-tree-leaf${node.identifier === activeContentId ? ' lp-unit-tree-leaf--active' : ''}`}
+            className={`ui-button-reset lp-unit-tree-leaf${node.identifier === activeContentId ? ' lp-unit-tree-leaf--active' : ''}`}
             onClick={() => onSelectLeaf(node.identifier)}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectLeaf(node.identifier); } }}
           >
             <span className="lp-unit-tree-leaf-status" data-complete={contentStatus?.[node.identifier] === 2} />
             <span className="lp-unit-tree-leaf-name">{node.name}</span>
-          </div>
+          </button>
         )
       )}
     </div>

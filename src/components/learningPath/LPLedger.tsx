@@ -19,6 +19,22 @@ const POLICY_LABEL_KEY: Record<LearningPathPolicy, string> = {
 
 type GateStatus = 'completed' | 'active' | 'notStarted' | 'locked';
 
+/** A gate the learner can open is a real button; a locked one is plain text. */
+const GateShell: React.FC<{ onOpen?: () => void; children: React.ReactNode }> = ({ onOpen, children }) =>
+  onOpen ? (
+    <button type="button" className="ui-button-reset lp-step lp-step--gate lp-step--clickable" onClick={onOpen}>
+      {children}
+    </button>
+  ) : (
+    <div className="lp-step lp-step--gate lp-step--disabled">{children}</div>
+  );
+
+/** A prior/outcome gate's status from its course progress. */
+function gateStatusOf(done: boolean, progressStatus: string | undefined): GateStatus {
+  if (done) return 'completed';
+  return progressStatus === 'active' ? 'active' : 'notStarted';
+}
+
 /** A prior/outcome assessment, drawn as a step like the levels so the list reads as one sequence. */
 const GateRow: React.FC<{
   label: string;
@@ -27,20 +43,14 @@ const GateRow: React.FC<{
   onOpen?: () => void;
   t: LPTFunction;
 }> = ({ label, name, status, onOpen, t }) => (
-  <div
-    className={`lp-step lp-step--gate${onOpen ? ' lp-step--clickable' : ' lp-step--disabled'}`}
-    role={onOpen ? 'button' : undefined}
-    tabIndex={onOpen ? 0 : undefined}
-    onClick={onOpen}
-    onKeyDown={onOpen ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(); } } : undefined}
-  >
+  <GateShell onOpen={onOpen}>
     <LPStepMarker status={status} label="•" />
     <div className="lp-step-text">
       <span className="lp-step-eyebrow">{label}</span>
       <span className="lp-step-name">{name}</span>
     </div>
     <span className={`lp-step-status lp-step-status--${status}`}>{t(STATUS_LABEL_KEY[status])}</span>
-  </div>
+  </GateShell>
 );
 
 interface LPLedgerProps {
@@ -114,7 +124,7 @@ export const LPLedger: React.FC<LPLedgerProps> = ({
         <GateRow
           label={t('learningPath.priorAssessment')}
           name={model.priorAssessment.name}
-          status={priorDone ? 'completed' : priorProgress?.status === 'active' ? 'active' : 'notStarted'}
+          status={gateStatusOf(priorDone, priorProgress?.status)}
           onOpen={onOpenPrior}
           t={t}
         />
@@ -204,11 +214,7 @@ export const LPLedger: React.FC<LPLedgerProps> = ({
         <GateRow
           label={t('learningPath.outcomeAssessment')}
           name={model.outcomeAssessment.name}
-          status={
-            !outcomeUnlocked
-              ? 'locked'
-              : outcomeProgress?.status === 'completed' ? 'completed' : outcomeProgress?.status === 'active' ? 'active' : 'notStarted'
-          }
+          status={outcomeUnlocked ? gateStatusOf(outcomeProgress?.status === 'completed', outcomeProgress?.status) : 'locked'}
           onOpen={outcomeUnlocked ? onOpenOutcome : undefined}
           t={t}
         />

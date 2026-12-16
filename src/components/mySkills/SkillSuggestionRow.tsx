@@ -32,19 +32,12 @@ export const SkillSuggestionRow: React.FC<SkillSuggestionRowProps> = ({ suggesti
           const preview = suggestion.newSkills.slice(0, CHIP_PREVIEW_COUNT);
           const extra = suggestion.newSkills.length - preview.length;
           return (
-            <div
+            <button
+              type="button"
               key={`${suggestion.source}-${suggestion.pathId}`}
-              role="button"
-              tabIndex={0}
-              className="ms-suggestion-card"
+              className="ui-button-reset ms-suggestion-card"
               data-testid={`skill-suggestion-card-${suggestion.source}`}
               onClick={() => onSelect(suggestion)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  onSelect(suggestion);
-                }
-              }}
             >
               <span className="ms-suggestion-card-source">
                 {suggestion.source === 'enrolled' ? t('mySkills.sourceEnrolled') : t('mySkills.sourceDiscover')}
@@ -66,7 +59,7 @@ export const SkillSuggestionRow: React.FC<SkillSuggestionRowProps> = ({ suggesti
                   <span className="ms-suggestion-card-progress">{suggestion.progressPct}%</span>
                 )}
               </span>
-            </div>
+            </button>
           );
         })}
       </div>

@@ -33,7 +33,7 @@ const ChipRow: React.FC<{
   onSelect: (value: string) => void;
   testId: string;
 }> = ({ ariaLabel, options, value, onSelect, testId }) => (
-  <div className="ms-chip-row" role="group" aria-label={ariaLabel} data-testid={testId}>
+  <fieldset className="ui-fieldset-reset ms-chip-row" aria-label={ariaLabel} data-testid={testId}>
     {options.map((option) => {
       const active = option.value === value;
       return (
@@ -48,7 +48,7 @@ const ChipRow: React.FC<{
         </IonChip>
       );
     })}
-  </div>
+  </fieldset>
 );
 
 /**

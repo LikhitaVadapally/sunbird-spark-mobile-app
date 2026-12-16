@@ -121,7 +121,8 @@ export class ViewerService {
     if (collectionId) params.set('courseId', collectionId);
     if (contextId) params.set('batchId', contextId);
     const query = params.toString();
-    return getClient().delete(`${SUMMARY}/delete/${userId}${query ? `?${query}` : ''}`);
+    const suffix = query ? '?' + query : '';
+    return getClient().delete(`${SUMMARY}/delete/${userId}${suffix}`);
   }
 
   public summaryDownload(userId: string, format?: string): Promise<ApiResponse<SummaryDownloadResponse>> {

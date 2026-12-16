@@ -376,7 +376,7 @@
 .lp-step-marker--locked {
   border-color: var(--color-eeeeee, #eeeeee);
   background: var(--color-eeeeee, #eeeeee);
-  color: #757575;
+  color: #616161;
 }
 
 .lp-step-label {

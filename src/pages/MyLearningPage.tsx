@@ -19,6 +19,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useUserEnrollmentList } from '../hooks/useUserEnrollment';
 import { useContentSearch } from '../hooks/useContentSearch';
 import type { TrackableCollection } from '../types/collectionTypes';
+import type { ViewerSummaryRecord } from '../types/viewerServiceTypes';
 import type { ContentSearchItem } from '../types/contentTypes';
 import CollectionCard from '../components/content/CollectionCard';
 import ResourceCard from '../components/content/ResourceCard';
@@ -223,6 +224,62 @@ const RecommendedSection: React.FC<{ enrolledCourseIds: string[] }> = ({ enrolle
 type Tab = 'activeCourses' | 'completed' | 'upcoming';
 type ContentType = 'courses' | 'learningPaths';
 
+const EMPTY_MESSAGE_KEY: Record<Tab, [course: string, path: string]> = {
+  activeCourses: ['noActiveCourses', 'noActiveLearningPaths'],
+  completed: ['noCompletedCourses', 'noCompletedLearningPaths'],
+  upcoming: ['noUpcomingCourses', 'noUpcomingLearningPaths'],
+};
+
+const pctOf = (c: TrackableCollection) => c.completionPercentage ?? 0;
+const startOf = (c: TrackableCollection): string | undefined => _.get(c, 'batch.startDate');
+
+/**
+ * The learner's enrolments, split into plain courses and Learning Paths. A Learning Path
+ * enrolment fans out one record per inner course under a composite "<lpBatchId>:<courseId>"
+ * batchId (see services/viewer/summaryMapper.ts) - those are dropped, or they'd surface as
+ * phantom enrolled courses.
+ */
+function splitEnrolments(courses: TrackableCollection[], viewerSummaryRecords: ViewerSummaryRecord[]) {
+  const all = courses.filter((c) => !parseCourseContextId(c.batchId));
+  const isPath = (c: TrackableCollection) => isLearningPathCategory(c.content?.primaryCategory);
+  return {
+    enrolledCourseIds: all.map((c) => c.collectionId || c.courseId).filter((id): id is string => Boolean(id)),
+    enrolledCourses: all.filter((c) => !isPath(c)),
+    enrolledLearningPaths: applyLearningPathProgress(all.filter(isPath), viewerSummaryRecords),
+  };
+}
+
+/** Each tab's items: started and unfinished, finished, and not yet started. */
+function itemsByTab(items: TrackableCollection[], now: Date): Record<Tab, TrackableCollection[]> {
+  return {
+    activeCourses: items.filter((c) => {
+      if (pctOf(c) >= 100) return false;
+      const startDate = startOf(c);
+      return !startDate || new Date(startDate) <= now;
+    }),
+    completed: items.filter((c) => c.completionPercentage === 100),
+    upcoming: items.filter((c) => {
+      if (pctOf(c) > 0) return false;
+      const startDate = startOf(c);
+      return Boolean(startDate) && new Date(startDate as string) > now;
+    }),
+  };
+}
+
+/**
+ * Progress metrics for the selected type. c.progress is a raw server counter that can exceed
+ * leafNodesCount (counts interactions, not unique content items), so visited lessons come from
+ * completionPercentage × leafNodesCount - always consistent and never more than the total.
+ */
+function courseMetrics(items: TrackableCollection[]) {
+  return {
+    lessonsVisited: _.sumBy(items, (c) => Math.round((c.leafNodesCount ?? 0) * (_.clamp(pctOf(c), 0, 100) / 100))),
+    totalLessons: _.sumBy(items, (c) => c.leafNodesCount ?? 0),
+    coursesCompleted: items.filter((c) => c.completionPercentage === 100).length,
+    totalCourses: items.length,
+  };
+}
+
 // ── Page ──
 const MyLearningPage: React.FC = () => {
   useImpression({ pageid: 'MyLearningPage', env: 'profile' });
@@ -250,51 +307,15 @@ const MyLearningPage: React.FC = () => {
     refetch();
   });
 
-  // A Learning Path enrolment fans out one record per inner course under a
-  // composite "<lpBatchId>:<courseId>" batchId (see services/viewer/summaryMapper.ts) —
-  // those must be excluded here or they'd surface as phantom enrolled courses.
-  const allEnrolledItems: TrackableCollection[] = _.filter(
-    _.get(enrollmentData, 'data.courses', []),
-    (c: TrackableCollection) => !parseCourseContextId(c.batchId)
-  );
-  const enrolledCourseIds = _.compact(_.map(allEnrolledItems, c => c.collectionId || c.courseId));
-
-  // Partition by content type for the Courses | Learning Paths switcher.
-  const enrolledCourses: TrackableCollection[] = _.filter(
-    allEnrolledItems,
-    (c) => !isLearningPathCategory(c.content?.primaryCategory)
-  );
-  const enrolledLearningPaths: TrackableCollection[] = applyLearningPathProgress(
-    _.filter(allEnrolledItems, (c) => isLearningPathCategory(c.content?.primaryCategory)),
+  const { enrolledCourseIds, enrolledCourses, enrolledLearningPaths } = splitEnrolments(
+    _.get(enrollmentData, 'data.courses', []) as TrackableCollection[],
     viewerSummaryRecords
   );
+  // Partition by content type for the Courses | Learning Paths switcher.
   const itemsForActiveType = contentType === 'courses' ? enrolledCourses : enrolledLearningPaths;
 
-  // Tab filtering
-  const now = new Date();
-  const activeCourses = _.filter(itemsForActiveType, c => {
-    if ((c.completionPercentage ?? 0) >= 100) return false;
-    const startDate = _.get(c, 'batch.startDate');
-    return !startDate || new Date(startDate) <= now;
-  });
-  const completedCourses = _.filter(itemsForActiveType, c => c.completionPercentage === 100);
-  const upcomingCourses = _.filter(itemsForActiveType, c => {
-    if ((c.completionPercentage ?? 0) > 0) return false;
-    const startDate = _.get(c, 'batch.startDate');
-    return startDate && new Date(startDate) > now;
-  });
-
-  // Progress metrics — reflect whichever type (Courses | Learning Paths) is currently selected.
-  // c.progress is a raw server counter that can exceed leafNodesCount (counts interactions,
-  // not unique content items). Derive visited count from completionPercentage × leafNodesCount
-  // so it is always consistent and never exceeds the total.
-  const lessonsVisited = _.sumBy(itemsForActiveType, c => {
-    const pct = _.clamp(c.completionPercentage ?? 0, 0, 100) / 100;
-    return Math.round((c.leafNodesCount ?? 0) * pct);
-  });
-  const totalLessons = _.sumBy(itemsForActiveType, c => c.leafNodesCount ?? 0);
-  const coursesCompleted = _.filter(itemsForActiveType, c => c.completionPercentage === 100).length;
-  const totalCourses = _.size(itemsForActiveType);
+  const tabItems = itemsByTab(itemsForActiveType, new Date());
+  const { lessonsVisited, totalLessons, coursesCompleted, totalCourses } = courseMetrics(itemsForActiveType);
 
   // Learning Paths get their own pair of metrics: skills gained and paths
   // completed. Skills live only in each path's hierarchy, so this is gated to
@@ -306,27 +327,110 @@ const MyLearningPage: React.FC = () => {
   const skillsGained = mySkills.aggregate.gainedSkills;
   const totalSkills = mySkills.aggregate.totalSkills;
 
-  // Tab content
-  const getTabCourses = (): TrackableCollection[] => {
-    switch (activeTab) {
-      case 'activeCourses': return activeCourses;
-      case 'completed': return completedCourses;
-      case 'upcoming': return upcomingCourses;
-      default: return [];
-    }
-  };
-
-  const getEmptyMessage = (): string => {
-    switch (activeTab) {
-      case 'activeCourses': return t(isLearningPathType ? 'noActiveLearningPaths' : 'noActiveCourses');
-      case 'completed': return t(isLearningPathType ? 'noCompletedLearningPaths' : 'noCompletedCourses');
-      case 'upcoming': return t(isLearningPathType ? 'noUpcomingLearningPaths' : 'noUpcomingCourses');
-      default: return '';
-    }
-  };
-
   const tabs: Tab[] = ['activeCourses', 'completed', 'upcoming'];
-  const tabCourses = getTabCourses();
+  const tabCourses = tabItems[activeTab];
+  const emptyMessage = t(EMPTY_MESSAGE_KEY[activeTab][isLearningPathType ? 1 : 0]);
+
+  // The progress ring: paths and skills on the Learning Paths tab, lessons and courses on Courses.
+  const ring = isLearningPathType
+    ? {
+        outerValue: pathsCompleted,
+        outerTotal: totalPaths,
+        innerValue: skillsGained,
+        innerTotal: totalSkills,
+        centerValue: skillsGained,
+        innerColor: 'var(--color-gold)',
+        ariaLabel: t('skillsRingLabel', { gained: skillsGained, total: totalSkills, completed: pathsCompleted, totalPaths }),
+      }
+    : {
+        outerValue: lessonsVisited,
+        outerTotal: totalLessons,
+        innerValue: coursesCompleted,
+        innerTotal: totalCourses,
+        centerValue: lessonsVisited,
+        innerColor: 'var(--ion-color-primary-tint)',
+        ariaLabel: t('donutChartLabel', { visited: lessonsVisited, total: totalLessons }),
+      };
+
+  let pageBody: React.ReactNode;
+  if (isLoading) {
+    pageBody = <PageLoader message={t('loading')} />;
+  } else if (error) {
+    pageBody = <PageLoader error={error.message} onRetry={() => refetch()} />;
+  } else {
+    pageBody = (
+      <>
+
+      {/* Tab content */}
+      {tabCourses.length === 0 ? (
+        <p className="my-learning__empty">{emptyMessage}</p>
+      ) : (
+        <div className="my-learning__course-list">
+          {tabCourses.map((course) => (
+            <CourseCardItem
+              key={course.batchId ? `${course.courseId}-${course.batchId}` : course.courseId}
+              course={course}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* View more link */}
+      {activeTab === 'activeCourses' && tabCourses.length > 0 && (
+        <div className="my-learning__view-more">
+          <button type="button"
+            className="my-learning__view-more-link"
+            onClick={() => router.push('/explore', 'forward', 'push')}
+          >
+            {t(isLearningPathType ? 'viewMoreLearningPaths' : 'viewMoreCourses')}
+          </button>
+        </div>
+      )}
+
+      {/* Learning Progress */}
+      <div className="my-learning__progress-section">
+        <div className="my-learning__progress-card">
+          <h3 className="my-learning__progress-title">{t('learningProgress')}</h3>
+          <div className="my-learning__progress-body">
+            <DonutChart {...ring} />
+            <div className="my-learning__progress-metrics">
+              {isLearningPathType ? (
+                <>
+                  <div className="my-learning__metric-row">
+                    <div className="my-learning__metric-indicator" style={{ backgroundColor: 'var(--color-gold)' }} />
+                    <span className="my-learning__metric-value">{skillsGained}/{totalSkills}</span>
+                    <span className="my-learning__metric-label">{t('skillsGained')}</span>
+                  </div>
+                  <div className="my-learning__metric-row">
+                    <div className="my-learning__metric-indicator" style={{ backgroundColor: 'var(--ion-color-primary)' }} />
+                    <span className="my-learning__metric-value">{pathsCompleted}/{totalPaths}</span>
+                    <span className="my-learning__metric-label">{t('learningPathsCompleted')}</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="my-learning__metric-row">
+                    <div className="my-learning__metric-indicator" style={{ backgroundColor: 'var(--ion-color-primary)' }} />
+                    <span className="my-learning__metric-value">{lessonsVisited}/{totalLessons}</span>
+                    <span className="my-learning__metric-label">{t('lessonsVisited')}</span>
+                  </div>
+                  <div className="my-learning__metric-row">
+                    <div className="my-learning__metric-indicator" style={{ backgroundColor: 'var(--ion-color-primary-tint)' }} />
+                    <span className="my-learning__metric-value">{coursesCompleted}/{totalCourses}</span>
+                    <span className="my-learning__metric-label">{t('coursesCompleted')}</span>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Recommended Content */}
+      <RecommendedSection enrolledCourseIds={enrolledCourseIds} />
+      </>
+    );
+  }
 
   // Unauthenticated guard
   if (!isAuthenticated) {
@@ -415,99 +519,7 @@ const MyLearningPage: React.FC = () => {
 
       <IonContent className="my-learning__content" style={{ '--background': 'var(--ion-color-step-50, var(--color-f4f4f4, #f4f4f4))' } as React.CSSProperties}>
         <main id="main-content">
-        {isLoading ? (
-          <PageLoader message={t('loading')} />
-        ) : error ? (
-          <PageLoader error={error.message} onRetry={() => refetch()} />
-        ) : (
-          <>
-
-            {/* Tab content */}
-            {_.isEmpty(tabCourses) ? (
-              <p className="my-learning__empty">{getEmptyMessage()}</p>
-            ) : (
-              <div className="my-learning__course-list">
-                {tabCourses.map((course) => (
-                  <CourseCardItem
-                    key={course.batchId ? `${course.courseId}-${course.batchId}` : course.courseId}
-                    course={course}
-                  />
-                ))}
-              </div>
-            )}
-
-            {/* View more link */}
-            {activeTab === 'activeCourses' && !_.isEmpty(tabCourses) && (
-              <div className="my-learning__view-more">
-                <button type="button"
-                  className="my-learning__view-more-link"
-                  onClick={() => router.push('/explore', 'forward', 'push')}
-                >
-                  {t(isLearningPathType ? 'viewMoreLearningPaths' : 'viewMoreCourses')}
-                </button>
-              </div>
-            )}
-
-            {/* Learning Progress */}
-            <div className="my-learning__progress-section">
-              <div className="my-learning__progress-card">
-                <h3 className="my-learning__progress-title">{t('learningProgress')}</h3>
-                <div className="my-learning__progress-body">
-                  <DonutChart
-                    outerValue={isLearningPathType ? pathsCompleted : lessonsVisited}
-                    outerTotal={isLearningPathType ? totalPaths : totalLessons}
-                    innerValue={isLearningPathType ? skillsGained : coursesCompleted}
-                    innerTotal={isLearningPathType ? totalSkills : totalCourses}
-                    centerValue={isLearningPathType ? skillsGained : lessonsVisited}
-                    innerColor={isLearningPathType ? 'var(--color-gold)' : 'var(--ion-color-primary-tint)'}
-                    ariaLabel={
-                      isLearningPathType
-                        ? t('skillsRingLabel', {
-                            gained: skillsGained,
-                            total: totalSkills,
-                            completed: pathsCompleted,
-                            totalPaths,
-                          })
-                        : t('donutChartLabel', { visited: lessonsVisited, total: totalLessons })
-                    }
-                  />
-                  <div className="my-learning__progress-metrics">
-                    {isLearningPathType ? (
-                      <>
-                        <div className="my-learning__metric-row">
-                          <div className="my-learning__metric-indicator" style={{ backgroundColor: 'var(--color-gold)' }} />
-                          <span className="my-learning__metric-value">{skillsGained}/{totalSkills}</span>
-                          <span className="my-learning__metric-label">{t('skillsGained')}</span>
-                        </div>
-                        <div className="my-learning__metric-row">
-                          <div className="my-learning__metric-indicator" style={{ backgroundColor: 'var(--ion-color-primary)' }} />
-                          <span className="my-learning__metric-value">{pathsCompleted}/{totalPaths}</span>
-                          <span className="my-learning__metric-label">{t('learningPathsCompleted')}</span>
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <div className="my-learning__metric-row">
-                          <div className="my-learning__metric-indicator" style={{ backgroundColor: 'var(--ion-color-primary)' }} />
-                          <span className="my-learning__metric-value">{lessonsVisited}/{totalLessons}</span>
-                          <span className="my-learning__metric-label">{t('lessonsVisited')}</span>
-                        </div>
-                        <div className="my-learning__metric-row">
-                          <div className="my-learning__metric-indicator" style={{ backgroundColor: 'var(--ion-color-primary-tint)' }} />
-                          <span className="my-learning__metric-value">{coursesCompleted}/{totalCourses}</span>
-                          <span className="my-learning__metric-label">{t('coursesCompleted')}</span>
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Recommended Content */}
-            <RecommendedSection enrolledCourseIds={enrolledCourseIds} />
-          </>
-        )}
+        {pageBody}
 
         <div className="my-learning__bottom-spacer" />
         </main>

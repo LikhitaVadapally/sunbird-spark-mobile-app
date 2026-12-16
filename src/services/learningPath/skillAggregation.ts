@@ -104,6 +104,12 @@ export function derivePathSkillCodes(
 }
 
 /** Reduces one path's hierarchy + progress into its skill summary. */
+function pathStatusOf(pct: number): PathSkillSummary['status'] {
+  if (pct >= 100) return 'completed';
+  if (pct > 0) return 'ongoing';
+  return 'not-started';
+}
+
 export function buildPathSkillSummary(
   model: LearningPathModel,
   pathSummary: ViewerSummaryRecord | undefined,
@@ -119,7 +125,7 @@ export function buildPathSkillSummary(
     contextId,
     pathName: model.name,
     progressPct,
-    status: progressPct >= 100 ? 'completed' : progressPct > 0 ? 'ongoing' : 'not-started',
+    status: pathStatusOf(progressPct),
     ...(model.competencyFramework ? { frameworkId: model.competencyFramework } : {}),
     taughtCodes,
     unfinishedCodes,

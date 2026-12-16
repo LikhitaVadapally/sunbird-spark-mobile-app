@@ -61,6 +61,12 @@ export function isLeafOptional(optional: Set<string>, leafId: string): boolean {
   return optional.has(leafId);
 }
 
+function progressStatusOf(pct: number): 'completed' | 'active' | 'notStarted' {
+  if (pct >= 100) return 'completed';
+  if (pct > 0) return 'active';
+  return 'notStarted';
+}
+
 export function computeCourseProgress(
   course: LPCourseNode,
   summaryByCollectionId: Map<string, ViewerSummaryRecord>,
@@ -84,10 +90,11 @@ export function computeCourseProgress(
   const contentStatusPct = total > 0 ? round((contentStatusCompleted / total) * 100) : 0;
 
   const pct = Math.max(aggregatePct, contentStatusPct);
-  const completed =
-    pct === contentStatusPct ? contentStatusCompleted : total > 0 ? Math.min(total, round((pct / 100) * total)) : 0;
+  let completed = 0;
+  if (pct === contentStatusPct) completed = contentStatusCompleted;
+  else if (total > 0) completed = Math.min(total, round((pct / 100) * total));
 
-  const status = pct >= 100 ? 'completed' : pct > 0 ? 'active' : 'notStarted';
+  const status = progressStatusOf(pct);
 
   // A course is optional when the Viewer Service (via a prior assessment)
   // waived either the whole course or every one of its leaves.
@@ -132,12 +139,8 @@ export function computeLevelProgress(
   const requiredProgresses = courseProgresses.filter((p) => !p.optional);
   const total = requiredProgresses.length;
   const doneCourses = requiredProgresses.filter((p) => p.status === 'completed').length;
-  const pct =
-    total > 0
-      ? round(requiredProgresses.reduce((sum, p) => sum + p.pct, 0) / total)
-      : level.courses.length > 0
-        ? 100
-        : 0;
+  let pct = level.courses.length > 0 ? 100 : 0;
+  if (total > 0) pct = round(requiredProgresses.reduce((sum, p) => sum + p.pct, 0) / total);
   return { pct, completed: doneCourses, total, doneCourses };
 }
 

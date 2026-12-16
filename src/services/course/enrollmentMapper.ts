@@ -68,7 +68,7 @@ export function getCourseProgressProps(
 }
 
 /** Batch enrollmentType values a learner cannot self-enrol into. */
-const CLOSED_ENROLLMENT_TYPES = ['invite-only', 'inviteonly'];
+const CLOSED_ENROLLMENT_TYPES = new Set(['invite-only', 'inviteonly']);
 
 /** Filter batches a learner can still self-enrol into.
  *
@@ -86,7 +86,7 @@ export function getEnrollableBatches(batches: BatchListItem[]): BatchListItem[] 
     if (b.status !== BATCH_STATUS.Upcoming && b.status !== BATCH_STATUS.Ongoing) return false;
     if (b.enrollmentEndDate && new Date(b.enrollmentEndDate) < now) return false;
     const enrollmentType = b.enrollmentType?.trim().toLowerCase();
-    if (enrollmentType && CLOSED_ENROLLMENT_TYPES.includes(enrollmentType)) return false;
+    if (enrollmentType && CLOSED_ENROLLMENT_TYPES.has(enrollmentType)) return false;
     return true;
   });
 }

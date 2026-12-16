@@ -300,11 +300,15 @@ describe('LearningPathPage', () => {
     });
 
   describe('ledger navigation wiring', () => {
-    it('pushes the prior assessment route when the ledger fires onOpenPrior', () => {
+    it.each([
+      ['prior assessment', 'ledger-open-prior', '/learning-path/lp1/prior'],
+      ['level detail', 'ledger-open-level', '/learning-path/lp1/level/l1'],
+      ['player', 'ledger-open-course', '/learning-path/lp1/course/c1/content/leaf1'],
+    ])('pushes the %s route when the ledger fires it', (_name, trigger, route) => {
       mockUseLearningPath.mockReturnValue(enrolledLp());
       render(<LearningPathPage />);
-      fireEvent.click(screen.getByText('ledger-open-prior'));
-      expect(mockRouterPush).toHaveBeenCalledWith('/learning-path/lp1/prior', 'forward', 'push');
+      fireEvent.click(screen.getByText(trigger));
+      expect(mockRouterPush).toHaveBeenCalledWith(route, 'forward', 'push');
     });
 
     it('pushes the outcome assessment route when the ledger fires onOpenOutcome', () => {
@@ -321,19 +325,6 @@ describe('LearningPathPage', () => {
       expect(mockRouterPush).toHaveBeenCalledWith('/learning-path/lp1/outcome', 'forward', 'push');
     });
 
-    it('pushes the level detail route when the ledger fires onOpenLevel', () => {
-      mockUseLearningPath.mockReturnValue(enrolledLp());
-      render(<LearningPathPage />);
-      fireEvent.click(screen.getByText('ledger-open-level'));
-      expect(mockRouterPush).toHaveBeenCalledWith('/learning-path/lp1/level/l1', 'forward', 'push');
-    });
-
-    it('pushes the player route when the ledger fires onOpenCourse', () => {
-      mockUseLearningPath.mockReturnValue(enrolledLp());
-      render(<LearningPathPage />);
-      fireEvent.click(screen.getByText('ledger-open-course'));
-      expect(mockRouterPush).toHaveBeenCalledWith('/learning-path/lp1/course/c1/content/leaf1', 'forward', 'push');
-    });
 
   });
 

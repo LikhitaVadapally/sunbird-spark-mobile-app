@@ -48,7 +48,7 @@ function evidenceRow(ev: SkillEvidence): {
 } {
   const kind = toSourceKind(ev.sourceType);
   const date = formatSkillDate(ev.occurredOn);
-  const isSelf = Boolean(ev.sourcePath && ev.sourcePath.pathId === ev.sourceId);
+  const isSelf = ev.sourcePath?.pathId === ev.sourceId;
   const name = isSelf ? undefined : evidenceName(ev);
   return {
     kind,

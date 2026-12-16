@@ -115,16 +115,17 @@ const LearningPathPlayerPage: React.FC = () => {
     router.push(base, 'back', 'pop');
   };
 
-  const crumb = owning
-    ? owning.kind === 'level'
-      ? t('learningPath.playerCrumb', {
-          num: (owning.levelIndex ?? 0) + 1,
-          levelName: owning.level?.name,
-          i: Math.max(currentIndex, 0) + 1,
-          n: leafIds.length,
-        })
-      : owning.course.name
-    : '';
+  let crumb = '';
+  if (owning?.kind === 'level') {
+    crumb = t('learningPath.playerCrumb', {
+      num: (owning.levelIndex ?? 0) + 1,
+      levelName: owning.level?.name,
+      i: Math.max(currentIndex, 0) + 1,
+      n: leafIds.length,
+    });
+  } else if (owning) {
+    crumb = owning.course.name;
+  }
 
   if (!lp.isLoading && !lp.enrollment.isEnrolled) {
     return (

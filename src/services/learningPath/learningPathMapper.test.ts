@@ -89,7 +89,7 @@ describe('parseLearningPath', () => {
       const m = parseLearningPath(noOwnSkillsRoot);
       expect(m.levels[0].ownSkillCodes).toEqual([]);
       expect(m.levels[0].skills.length).toBeGreaterThan(0);
-      expect(m.levels[0].skillCodes.length).toBe(m.levels[0].skills.length);
+      expect(m.levels[0].skillCodes).toHaveLength(m.levels[0].skills.length);
     });
 
     it('computes courseTotal including prior + outcome', () => {

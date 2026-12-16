@@ -59,6 +59,54 @@ const CTA_KEY: Partial<Record<LevelStatusKey, string>> = {
 };
 
 /** A single course row inside a Level detail screen or the Overview ledger's expanded level body. */
+/** Compact row's right side: the locked label or lock, a tick when done, and a chevron when it opens. */
+const CompactProgress: React.FC<{
+  disabled: boolean;
+  done: boolean;
+  lockedLabel?: string;
+  canOpen: boolean;
+  t: LPTFunction;
+}> = ({ disabled, done, lockedLabel, canOpen, t }) => {
+  let marker: React.ReactNode = null;
+  if (disabled) {
+    marker = lockedLabel ? <span className="lp-course-row-locked-label">{lockedLabel}</span> : <LockIcon />;
+  } else if (done) {
+    marker = (
+      <span className="lp-course-row-done" title={t('completed')}>
+        <CheckIcon />
+      </span>
+    );
+  }
+  return (
+    <div className="lp-course-row-progress">
+      {marker}
+      {!disabled && canOpen && <Chevron />}
+    </div>
+  );
+};
+
+/** Full row's right side: the call to action, then the locked label or the status badge. */
+const FullProgress: React.FC<{
+  disabled: boolean;
+  status: LevelStatusKey;
+  ctaKey?: string;
+  lockedLabel?: string;
+  t: LPTFunction;
+}> = ({ disabled, status, ctaKey, lockedLabel, t }) => (
+  <div className="lp-course-row-progress">
+    {!disabled && ctaKey && <span className="lp-course-row-cta">{t(ctaKey)}</span>}
+    {disabled && lockedLabel ? (
+      <span className="lp-course-row-locked-label">{lockedLabel}</span>
+    ) : (
+      <LPStatusBadge status={status} t={t} />
+    )}
+  </div>
+);
+
+function metaText(completed: number, total: number, pct: number): string {
+  return total > 0 ? `${completed}/${total} · ${pct}%` : `${pct}%`;
+}
+
 export const LPCourseRow: React.FC<LPCourseRowProps> = ({
   course,
   status,
@@ -74,18 +122,23 @@ export const LPCourseRow: React.FC<LPCourseRowProps> = ({
   const resolvedTotal = total ?? (course.leafIds.length || course.leafNodesCount || 0);
   const resolvedCompleted = completed ?? Math.round((pct / 100) * resolvedTotal);
   const disabled = status === 'locked';
-  const ctaKey = CTA_KEY[status];
+  const done = DONE.has(status);
+  const open = disabled ? undefined : onClick;
+  const onKeyDown = open
+    ? (e: React.KeyboardEvent) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          open();
+        }
+      }
+    : undefined;
   return (
     <div
-      role={onClick && !disabled ? 'button' : undefined}
-      tabIndex={onClick && !disabled ? 0 : undefined}
+      role={open ? 'button' : undefined}
+      tabIndex={open ? 0 : undefined}
       className={`lp-course-row${compact ? ' lp-course-row--compact' : ''}${disabled ? ' lp-course-row--locked' : ''}`}
-      onClick={disabled ? undefined : onClick}
-      onKeyDown={
-        disabled || !onClick
-          ? undefined
-          : (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }
-      }
+      onClick={open}
+      onKeyDown={onKeyDown}
     >
       <div className="lp-course-row-main">
         <div className="lp-course-row-name-row">
@@ -95,30 +148,14 @@ export const LPCourseRow: React.FC<LPCourseRowProps> = ({
           )}
           {isOptional && <span className="lp-course-row-badge">{t('learningPath.optional')}</span>}
         </div>
-        {!(compact && DONE.has(status)) && (
-          <span className="lp-course-row-meta">
-            {resolvedTotal > 0 ? `${resolvedCompleted}/${resolvedTotal} · ${pct}%` : `${pct}%`}
-          </span>
+        {!(compact && done) && (
+          <span className="lp-course-row-meta">{metaText(resolvedCompleted, resolvedTotal, pct)}</span>
         )}
       </div>
       {compact ? (
-        <div className="lp-course-row-progress">
-          {disabled ? (
-            lockedLabel ? <span className="lp-course-row-locked-label">{lockedLabel}</span> : <LockIcon />
-          ) : DONE.has(status) ? (
-            <span className="lp-course-row-done" title={t('completed')}><CheckIcon /></span>
-          ) : null}
-          {!disabled && onClick && <Chevron />}
-        </div>
+        <CompactProgress disabled={disabled} done={done} lockedLabel={lockedLabel} canOpen={Boolean(onClick)} t={t} />
       ) : (
-        <div className="lp-course-row-progress">
-          {!disabled && ctaKey && <span className="lp-course-row-cta">{t(ctaKey)}</span>}
-          {disabled && lockedLabel ? (
-            <span className="lp-course-row-locked-label">{lockedLabel}</span>
-          ) : (
-            <LPStatusBadge status={status} t={t} />
-          )}
-        </div>
+        <FullProgress disabled={disabled} status={status} ctaKey={CTA_KEY[status]} lockedLabel={lockedLabel} t={t} />
       )}
     </div>
   );

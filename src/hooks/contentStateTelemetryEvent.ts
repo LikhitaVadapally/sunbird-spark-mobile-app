@@ -31,6 +31,11 @@ export function isScormMimeType(mimeType: string | undefined): boolean {
 }
 
 /** True when a value is a real numeric score, coercing SCORM's string-typed API values (e.g. "95"). */
+function asArray<T>(value: T | T[] | null | undefined): T[] {
+  if (Array.isArray(value)) return value;
+  return value ? [value] : [];
+}
+
 function isNumericScore(value: unknown): boolean {
   if (typeof value === 'number') return !Number.isNaN(value);
   if (typeof value === 'string' && value.trim() !== '') return !Number.isNaN(Number.parseFloat(value));
@@ -53,7 +58,7 @@ export function eventHasScore(event: TelemetryEvent | undefined, isScorm: boolea
   if (hasScore((rawData?.edata as { score?: unknown } | undefined)?.score)) return true;
   if (hasScore((rawData as { score?: unknown })?.score)) return true;
   const summary = (rawData?.edata as { summary?: unknown } | undefined)?.summary ?? (rawData as { summary?: unknown })?.summary;
-  const arr = Array.isArray(summary) ? summary : summary ? [summary] : [];
+  const arr = asArray(summary);
   return arr.some((s) => hasScore((s as ConsumptionSummary & { score?: unknown })?.score));
 }
 
@@ -65,7 +70,7 @@ export function extractSummary(event: TelemetryEvent): ConsumptionSummary[] {
     | ConsumptionSummary
     | ConsumptionSummary[]
     | undefined;
-  return Array.isArray(rawSummary) ? rawSummary : rawSummary ? [rawSummary] : [];
+  return asArray(rawSummary);
 }
 
 function toNumber(value: unknown): unknown {
@@ -117,4 +122,31 @@ export function sumAssessEventTotals(events: unknown[]): { score: number; maxSco
     if (typeof eventMax === 'number') maxScore += eventMax;
   });
   return { score, maxScore };
+}
+
+/** The event's id, upper-cased ("START", "END", ...); '' for a raw string payload. */
+export function eventIdOf(event: TelemetryEvent): string {
+  const raw = event?.data ?? event;
+  if (typeof raw === 'string') return '';
+  return ((event?.eid ?? (event?.data as { eid?: string } | undefined)?.eid ?? event?.type ?? '') as string).toUpperCase();
+}
+
+/** A START event's timestamp, from its payload or the event itself. */
+export function startTimestampOf(event: TelemetryEvent): number | undefined {
+  const raw = event?.data ?? event;
+  return (raw as { ets?: number } | undefined)?.ets ?? event?.ets;
+}
+
+/** A QUML_SUMMARY's score, only once the learner has reached the end page. */
+export function qumlSummaryScoreOf(event: TelemetryEvent): number | undefined {
+  const raw = event?.data ?? event;
+  const edata = (raw as { edata?: { score?: unknown; endpageseen?: unknown } })?.edata;
+  return typeof edata?.score === 'number' && Boolean(edata?.endpageseen) ? edata.score : undefined;
+}
+
+/** View/update's "timespent" (seconds): the END event's edata.duration, per the Viewer Service spec. */
+export function endDurationOf(event: TelemetryEvent): number {
+  const raw = event?.data ?? event;
+  const duration = (raw as { edata?: { duration?: unknown } } | undefined)?.edata?.duration;
+  return typeof duration === 'number' ? duration : 0;
 }

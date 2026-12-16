@@ -19,6 +19,13 @@ import type { ViewerSummaryRecord } from '../types/viewerServiceTypes';
  * `withPathProgress`. A path with no summary record yet keeps lern's figure; course items pass
  * through untouched.
  */
+/** 2 completed, 1 in progress, 0 not started - the enrolment status codes. */
+function statusOf(pct: number): number {
+  if (pct >= 100) return 2;
+  if (pct > 0) return 1;
+  return 0;
+}
+
 export function applyLearningPathProgress(
   items: TrackableCollection[],
   summaryRecords: ViewerSummaryRecord[]
@@ -31,7 +38,7 @@ export function applyLearningPathProgress(
     if (!pathSummary) return item;
 
     const completionPercentage = pathCompletionPct(pathSummary, item.leafNodesCount ?? 0);
-    const status = completionPercentage >= 100 ? 2 : completionPercentage > 0 ? 1 : 0;
+    const status = statusOf(completionPercentage);
 
     return { ...item, completionPercentage, status };
   });
