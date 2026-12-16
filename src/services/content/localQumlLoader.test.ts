@@ -308,6 +308,13 @@ describe('loadLocalQumlContent — questionset', () => {
 
     const child = (await loadLocalQumlContent('do_qs')).children[0];
 
-    expect(child).toEqual({ identifier: 'q3', mimeType: 'application/vnd.sunbird.question' });
+    // Still the stub (no body pulled from disk); `ensureMaxScore` gives every question its default score.
+    expect(child).toEqual({
+      identifier: 'q3',
+      mimeType: 'application/vnd.sunbird.question',
+      maxScore: 1,
+      outcomeDeclaration: { maxScore: { cardinality: 'single', type: 'integer', defaultValue: 1 } },
+    });
+    expect(child.body).toBeUndefined();
   });
 });
