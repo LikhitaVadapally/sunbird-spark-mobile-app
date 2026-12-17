@@ -12,8 +12,8 @@ interface LPCourseRowProps {
   pct: number;
   /**
    * Defaults to `false`. When `true` (the course was waived by a prior
-   * assessment — see `computeCourseProgress`'s `optional` flag), an "Optional"
-   * badge is shown beside the question-set-only badge. The row stays fully
+   * assessment — see `computeCourseProgress`'s `optional` flag), "Optional"
+   * is shown on the progress line under the name. The row stays fully
    * visible and openable either way — only progress denominators exclude it.
    */
   isOptional?: boolean;
@@ -106,10 +106,6 @@ const FullProgress: React.FC<{
   </div>
 );
 
-function metaText(completed: number, total: number, pct: number): string {
-  return total > 0 ? `${completed}/${total} · ${pct}%` : `${pct}%`;
-}
-
 export const LPCourseRow: React.FC<LPCourseRowProps> = ({
   course,
   status,
@@ -127,6 +123,7 @@ export const LPCourseRow: React.FC<LPCourseRowProps> = ({
   const resolvedCompleted = completed ?? Math.round((pct / 100) * resolvedTotal);
   const disabled = status === 'locked';
   const done = DONE.has(status);
+  const showProgress = resolvedTotal > 0 && !(compact && done);
   const open = disabled ? undefined : onClick;
   const className = `lp-course-row${compact ? ' lp-course-row--compact' : ''}${disabled ? ' lp-course-row--locked' : ''}`;
   const content = (
@@ -137,10 +134,13 @@ export const LPCourseRow: React.FC<LPCourseRowProps> = ({
           {course.isAssessmentCourse && (
             <span className="lp-course-row-badge">{t('learningPath.questionSetOnly')}</span>
           )}
-          {isOptional && <span className="lp-course-row-badge">{t('learningPath.optional')}</span>}
         </div>
-        {!(compact && done) && (
-          <span className="lp-course-row-meta">{metaText(resolvedCompleted, resolvedTotal, pct)}</span>
+        {(showProgress || isOptional) && (
+          <div className="lp-course-row-meta">
+            {showProgress && <span>{t('learningPath.lessonCount', { completed: resolvedCompleted, total: resolvedTotal })}</span>}
+            {showProgress && isOptional && <span aria-hidden="true"> · </span>}
+            {isOptional && <span>{t('learningPath.optional')}</span>}
+          </div>
         )}
       </div>
       {compact ? (

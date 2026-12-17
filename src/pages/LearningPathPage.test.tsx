@@ -423,6 +423,16 @@ describe('LearningPathPage', () => {
       expect(screen.queryByText(/^current:/)).not.toBeInTheDocument();
     });
 
+    it('is nothing on a finished path, even with an optional course left to resume', () => {
+      mockUseLearningPath.mockReturnValue({
+        ...enrolledLp(),
+        progress: { ...enrolledLp().progress, pct: 100 },
+        resumeTarget: { collectionId: 'course1', contentId: 'leafX', contextId: 'ctx1' },
+      });
+      render(<LearningPathPage />);
+      expect(screen.queryByText(/^current:/)).not.toBeInTheDocument();
+    });
+
     it('is nothing once the path is fully complete', () => {
       mockUseLearningPath.mockReturnValue({
         ...enrolledLp(),

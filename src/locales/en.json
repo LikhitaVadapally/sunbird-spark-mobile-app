@@ -198,6 +198,7 @@
     "resume": "Resume",
     "revisit": "Revisit",
     "openLevelDetail": "Open level detail",
+    "lessonCount": "{{completed}}/{{total}} lessons",
     "questionSetOnly": "Question set only",
     "optional": "Optional",
     "priorAssessmentSub": "Prior assessment · question set only · not a level",

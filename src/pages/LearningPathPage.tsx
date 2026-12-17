@@ -35,6 +35,9 @@ function getCurrentStep(
   }
 ): LPCurrentStep | undefined {
   const { model, resumeTarget, summaryByCollectionId, pathSummary } = lp;
+  // A finished path has nothing left to do; its optional courses still open from their own rows.
+  const outcomePending = Boolean(model.outcomeAssessment) && !lp.outcomeState.done;
+  if (lp.progress.pct >= 100 && !outcomePending) return undefined;
   if (resumeTarget) {
     const { collectionId, contentId } = resumeTarget;
     return { courseId: collectionId, onOpen: () => nav.openCourse(collectionId, contentId) };

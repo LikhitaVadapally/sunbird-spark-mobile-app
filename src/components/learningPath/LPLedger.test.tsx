@@ -117,8 +117,8 @@ describe('LPLedger', () => {
     expect(screen.getByText('Course 1')).toBeInTheDocument();
     // No name resolver given: the code is de-slugged rather than shown raw.
     expect(screen.getByText('Skill a')).toBeInTheDocument();
-    // computeCourseProgress on an untouched summary map: 0/2 · 0% (real, not the level's 50% average)
-    expect(screen.getByText('0/2 · 0%')).toBeInTheDocument();
+    // computeCourseProgress on an untouched summary map: 0 of 2 lessons (real, not the level's 50% average)
+    expect(screen.getByText('learningPath.lessonCount:{"completed":0,"total":2}')).toBeInTheDocument();
   });
 
   // Same gained rule as My Skills: a chip is gained only when the skill profile holds the code.
