@@ -129,8 +129,10 @@ export const LPLedger: React.FC<LPLedgerProps> = ({
   t,
 }) => {
   const isCurrent = (courseId: string) => current?.courseId === courseId;
-  const actionLabelOf = (courseId: string, status: string | undefined) =>
-    isCurrent(courseId) ? t(status === 'active' ? 'learningPath.resume' : 'learningPath.start') : undefined;
+  const actionLabelOf = (courseId: string, status: string | undefined) => {
+    if (!isCurrent(courseId)) return undefined;
+    return t(status === 'active' ? 'learningPath.resume' : 'learningPath.start');
+  };
   const openLevel =
     model.levels.find((level) => level.courses.some((course) => isCurrent(course.identifier))) ?? model.levels[0];
   const outcomeIsCurrent = !!model.outcomeAssessment && isCurrent(model.outcomeAssessment.identifier);

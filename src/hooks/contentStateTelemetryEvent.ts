@@ -145,9 +145,12 @@ export function qumlSummaryScoreOf(event: TelemetryEvent): number | undefined {
   const raw = event?.data ?? event;
   const edata = (raw as { edata?: { score?: unknown; endpageseen?: unknown; extra?: unknown } })?.edata;
   const extra = Array.isArray(edata?.extra) ? (edata.extra as { id?: string; value?: unknown }[]) : [];
-  const valueOf = (id: 'score' | 'endpageseen') => extra.find((e) => e?.id === id)?.value ?? edata?.[id];
-  const score = Number.parseFloat(String(valueOf('score')));
-  const endPageSeen = String(valueOf('endpageseen')).toLowerCase() === 'true';
+  const textOf = (id: 'score' | 'endpageseen'): string => {
+    const value = extra.find((e) => e?.id === id)?.value ?? edata?.[id];
+    return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? String(value) : '';
+  };
+  const score = Number.parseFloat(textOf('score'));
+  const endPageSeen = textOf('endpageseen').toLowerCase() === 'true';
   return endPageSeen && Number.isFinite(score) ? score : undefined;
 }
 

@@ -23,6 +23,16 @@ import LPCertificateCard from '../components/learningPath/LPCertificateCard';
 import LPPathIntro from '../components/learningPath/LPPathIntro';
 import './LearningPathPage.css';
 
+/** Skills held out of the path's total; undefined until the profile has loaded. */
+function skillCountsOf({ isLoading, summary }: ReturnType<typeof usePathSkills>): { held: number; total: number } | undefined {
+  return isLoading || !summary ? undefined : { held: summary.held, total: summary.total };
+}
+
+/** A path with nothing in it: the id matched no path. */
+function isEmptyPath({ levels, priorAssessment, outcomeAssessment }: ReturnType<typeof useLearningPath>['model']): boolean {
+  return levels.length === 0 && !priorAssessment && !outcomeAssessment;
+}
+
 // What the learner should do next; its row in the list carries the Start/Resume pill. Prefers
 // `resumeTarget` (the exact last-viewed leaf); falls back to the first actionable step when there is
 // none, which is common right after joining: a fresh enrolment may have no summary record yet.
@@ -129,7 +139,7 @@ const LearningPathPage: React.FC = () => {
   // A finished path with no certificate has no certificate card, so its summary link lives here.
   const showSummaryButton = !currentStep && lp.certificateUnlocked && lp.enrollment.hasCertTemplate === false;
 
-  const isNotFound = !lp.isLoading && !lp.isError && lp.model.levels.length === 0 && !lp.model.priorAssessment && !lp.model.outcomeAssessment;
+  const isNotFound = !lp.isLoading && !lp.isError && isEmptyPath(lp.model);
 
   let pathBody: React.ReactNode;
   if (lp.isCreatorViewingOwnPath) {
@@ -142,11 +152,7 @@ const LearningPathPage: React.FC = () => {
           progressPct={lp.progress.pct}
           doneLevels={lp.progress.doneLevels}
           batchEndDate={lp.enrollment.batchEndDate}
-          skillCounts={
-            pathSkills.isLoading || !pathSkills.summary
-              ? undefined
-              : { held: pathSkills.summary.held, total: pathSkills.summary.total }
-          }
+          skillCounts={skillCountsOf(pathSkills)}
           role={pathSkills.isLoading ? undefined : pathSkills.role}
           skillName={pathSkills.name}
           t={t}
