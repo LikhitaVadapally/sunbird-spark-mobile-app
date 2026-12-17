@@ -137,11 +137,18 @@ export function startTimestampOf(event: TelemetryEvent): number | undefined {
   return (raw as { ets?: number } | undefined)?.ets ?? event?.ets;
 }
 
-/** A QUML_SUMMARY's score, only once the learner has reached the end page. */
+/**
+ * A QUML_SUMMARY's score, only once the learner has reached the end page. The player reports both as
+ * strings in `edata.extra` (`[{ id: 'score', value: '20' }, ...]`); plain `edata` fields are read too.
+ */
 export function qumlSummaryScoreOf(event: TelemetryEvent): number | undefined {
   const raw = event?.data ?? event;
-  const edata = (raw as { edata?: { score?: unknown; endpageseen?: unknown } })?.edata;
-  return typeof edata?.score === 'number' && Boolean(edata?.endpageseen) ? edata.score : undefined;
+  const edata = (raw as { edata?: { score?: unknown; endpageseen?: unknown; extra?: unknown } })?.edata;
+  const extra = Array.isArray(edata?.extra) ? (edata.extra as { id?: string; value?: unknown }[]) : [];
+  const valueOf = (id: 'score' | 'endpageseen') => extra.find((e) => e?.id === id)?.value ?? edata?.[id];
+  const score = Number.parseFloat(String(valueOf('score')));
+  const endPageSeen = String(valueOf('endpageseen')).toLowerCase() === 'true';
+  return endPageSeen && Number.isFinite(score) ? score : undefined;
 }
 
 /** View/update's "timespent" (seconds): the END event's edata.duration, per the Viewer Service spec. */
