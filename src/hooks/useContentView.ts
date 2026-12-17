@@ -6,6 +6,7 @@ import { calculateContentProgress, progressToStatus } from '../services/course/c
 import type { ConsumptionSummary } from '../services/course/contentProgressCalculator';
 import { useInvalidateViewerSummary, useOptimisticViewerSummaryPatch, useMergeViewerSummaryRecord } from './useViewerSummary';
 import { useRecordAssessmentScore } from './useAssessmentScores';
+import { useRefreshSkillsAfterAssessment } from './useSkillProfile';
 import {
   endDurationOf,
   eventHasScore,
@@ -78,6 +79,7 @@ export function useContentView({
   const patchSummary = useOptimisticViewerSummaryPatch();
   const recordAssessmentScore = useRecordAssessmentScore();
   const mergeSummaryRecord = useMergeViewerSummaryRecord();
+  const refreshSkills = useRefreshSkillsAfterAssessment();
   const startedRef = useRef(false);
   const assessEventsRef = useRef<unknown[]>([]);
   /** Attempt start time (START's `ets`), sent as `assessmentTs`. */
@@ -166,6 +168,7 @@ export function useContentView({
         score,
         maxScore,
       });
+      refreshSkills();
       await confirmEnrolment();
     } finally {
       assessEventsRef.current = [];
@@ -173,7 +176,7 @@ export function useContentView({
       sendingAssessmentRef.current = false;
       await invalidateSummary();
     }
-  }, [collectionId, contentId, contextId, userId, patchSummary, recordAssessmentScore, confirmEnrolment, invalidateSummary]);
+  }, [collectionId, contentId, contextId, userId, patchSummary, recordAssessmentScore, refreshSkills, confirmEnrolment, invalidateSummary]);
 
   // END: report progress and close the view. Kept out of the dispatcher below to keep each small.
   const handleEnd = useCallback(

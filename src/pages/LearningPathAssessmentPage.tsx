@@ -4,11 +4,14 @@ import { useParams, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useLearningPath } from '../hooks/useLearningPath';
 import { usePathSkills } from '../hooks/usePathSkills';
+import { useQuestionCount } from '../hooks/useQuestionCount';
 import { useAssessmentReadMap, useStoredAssessmentScores } from '../hooks/useAssessmentScores';
 import { mergeAssessmentSources, resolveAssessmentInfo } from '../services/learningPath/learningPathAssessment';
 import { BackIcon } from '../components/icons/CollectionIcons';
 import PageLoader from '../components/common/PageLoader';
 import './LearningPathAssessmentPage.css';
+
+const NO_IDS: string[] = [];
 
 interface LearningPathAssessmentPageProps {
   variant: 'prior' | 'outcome';
@@ -29,8 +32,10 @@ const LearningPathAssessmentPage: React.FC<LearningPathAssessmentPageProps> = ({
   // Held = in the skill profile from any source - the same "gained" set My Skills uses.
   const pathSkills = usePathSkills(lp.model, lp.summaryByCollectionId, lp.pathSummary);
 
-  const localScores = useStoredAssessmentScores(course?.identifier);
-  const serverScores = useAssessmentReadMap(course?.identifier, lp.enrollment.effectiveContextId, course?.leafIds ?? []);
+  // Attempts are written against the path, not the assessment course (see the player's `lpContext`).
+  const localScores = useStoredAssessmentScores(pathId);
+  const serverScores = useAssessmentReadMap(pathId, lp.enrollment.effectiveContextId, course?.leafIds ?? NO_IDS);
+  const questionCount = useQuestionCount(course?.leafIds ?? NO_IDS);
   const assessmentInfo = useMemo(() => {
     if (!course) return null;
     const merged = mergeAssessmentSources(lp.pathSummary, localScores, serverScores);
@@ -89,7 +94,7 @@ const LearningPathAssessmentPage: React.FC<LearningPathAssessmentPageProps> = ({
               <div className="lp-assessment-stat-strip">
                 <div className="lp-progress-stat">
                   <span className="lp-progress-stat-label">{t('learningPath.questions')}</span>
-                  <span className="lp-progress-stat-value">{course.questionCount ?? course.leafIds.length}</span>
+                  <span className="lp-progress-stat-value">{questionCount ?? '—'}</span>
                 </div>
                 <div className="lp-progress-stat">
                   <span className="lp-progress-stat-label">{t('bestScore')}</span>

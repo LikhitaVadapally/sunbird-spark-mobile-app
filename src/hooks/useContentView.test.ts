@@ -25,6 +25,8 @@ vi.mock('./useViewerSummary', () => ({
   useOptimisticViewerSummaryPatch: () => mockPatchSummary,
   useMergeViewerSummaryRecord: () => mockMergeSummaryRecord,
 }));
+const { mockRefreshSkills } = vi.hoisted(() => ({ mockRefreshSkills: vi.fn() }));
+vi.mock('./useSkillProfile', () => ({ useRefreshSkillsAfterAssessment: () => mockRefreshSkills }));
 vi.mock('./useAssessmentScores', () => ({
   useRecordAssessmentScore: () => mockRecordAssessmentScore,
 }));
@@ -185,6 +187,7 @@ describe('useContentView', () => {
 
     await waitFor(() => expect(mockViewerService.viewAssess).toHaveBeenCalledTimes(1));
     expect(mockViewerService.viewAssess).toHaveBeenCalledWith(expect.objectContaining({ score: 20 }));
+    await waitFor(() => expect(mockRefreshSkills).toHaveBeenCalledTimes(1));
   });
 
   it('does not submit a summary sent before the end page', () => {
