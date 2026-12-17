@@ -25,6 +25,8 @@ interface LPCourseRowProps {
    * percentage (under way) or a lock, followed by a chevron when the row opens.
    */
   compact?: boolean;
+  /** Compact row only: a Start/Resume pill in place of the chevron, on the course the learner is at. */
+  actionLabel?: string;
   t: LPTFunction;
 }
 
@@ -65,8 +67,9 @@ const CompactProgress: React.FC<{
   done: boolean;
   lockedLabel?: string;
   canOpen: boolean;
+  actionLabel?: string;
   t: LPTFunction;
-}> = ({ disabled, done, lockedLabel, canOpen, t }) => {
+}> = ({ disabled, done, lockedLabel, canOpen, actionLabel, t }) => {
   let marker: React.ReactNode = null;
   if (disabled) {
     marker = lockedLabel ? <span className="lp-course-row-locked-label">{lockedLabel}</span> : <LockIcon />;
@@ -80,7 +83,7 @@ const CompactProgress: React.FC<{
   return (
     <div className="lp-course-row-progress">
       {marker}
-      {!disabled && canOpen && <Chevron />}
+      {!disabled && canOpen && (actionLabel ? <span className="lp-row-action">{actionLabel}</span> : <Chevron />)}
     </div>
   );
 };
@@ -117,6 +120,7 @@ export const LPCourseRow: React.FC<LPCourseRowProps> = ({
   onClick,
   lockedLabel,
   compact = false,
+  actionLabel,
   t,
 }) => {
   const resolvedTotal = total ?? (course.leafIds.length || course.leafNodesCount || 0);
@@ -140,7 +144,7 @@ export const LPCourseRow: React.FC<LPCourseRowProps> = ({
         )}
       </div>
       {compact ? (
-        <CompactProgress disabled={disabled} done={done} lockedLabel={lockedLabel} canOpen={Boolean(onClick)} t={t} />
+        <CompactProgress disabled={disabled} done={done} lockedLabel={lockedLabel} canOpen={Boolean(onClick)} actionLabel={actionLabel} t={t} />
       ) : (
         <FullProgress disabled={disabled} status={status} ctaKey={CTA_KEY[status]} lockedLabel={lockedLabel} t={t} />
       )}

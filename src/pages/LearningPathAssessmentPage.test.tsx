@@ -127,18 +127,6 @@ describe('LearningPathAssessmentPage (prior variant)', () => {
     expect(screen.getByText('learningPath.startAssessment')).toBeInTheDocument();
   });
 
-  it('shows the "skip to level 1" link only for Fixed policy', () => {
-    mockUseLearningPath.mockReturnValue(baseLp({ policy: 'Fixed' }));
-    render(<LearningPathAssessmentPage variant="prior" />);
-    expect(screen.getByText('learningPath.skipToLevel1')).toBeInTheDocument();
-  });
-
-  it('does not show the skip link for Diagnostic policy', () => {
-    mockUseLearningPath.mockReturnValue(baseLp({ policy: 'Diagnostic' }));
-    render(<LearningPathAssessmentPage variant="prior" />);
-    expect(screen.queryByText('learningPath.skipToLevel1')).not.toBeInTheDocument();
-  });
-
   it('navigates to the player on Start assessment', () => {
     mockUseLearningPath.mockReturnValue(baseLp());
     render(<LearningPathAssessmentPage variant="prior" />);

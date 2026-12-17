@@ -38,7 +38,6 @@ const LearningPathAssessmentPage: React.FC<LearningPathAssessmentPageProps> = ({
   }, [course, lp.pathSummary, localScores, serverScores]);
 
   const isUnlocked = variant === 'prior' ? true : lp.outcomeState.unlocked;
-  const canSkip = variant === 'prior' && lp.policy === 'Fixed';
 
   const handleBack = () => {
     if (location.state?.parentRoute) {
@@ -55,15 +54,6 @@ const LearningPathAssessmentPage: React.FC<LearningPathAssessmentPageProps> = ({
     const base = contextIdParam
       ? `/learning-path/${pathId}/batch/${contextIdParam}/course/${course.identifier}/content/${firstLeaf}`
       : `/learning-path/${pathId}/course/${course.identifier}/content/${firstLeaf}`;
-    router.push(base, 'forward', 'push');
-  };
-
-  const handleSkipToLevel1 = () => {
-    if (!pathId || lp.model.levels.length === 0) return;
-    const firstLevel = lp.model.levels[0];
-    const base = contextIdParam
-      ? `/learning-path/${pathId}/batch/${contextIdParam}/level/${firstLevel.identifier}`
-      : `/learning-path/${pathId}/level/${firstLevel.identifier}`;
     router.push(base, 'forward', 'push');
   };
 
@@ -143,11 +133,6 @@ const LearningPathAssessmentPage: React.FC<LearningPathAssessmentPageProps> = ({
                 <div className="lp-assessment-locked-note">{t('learningPath.outcomeLocked')}</div>
               ) : (
                 <div className="lp-bottom-cta-wrap">
-                  {canSkip && (
-                    <button type="button" className="lp-assessment-skip-link" onClick={handleSkipToLevel1}>
-                      {t('learningPath.skipToLevel1')}
-                    </button>
-                  )}
                   <button type="button" className="lp-bottom-cta" onClick={handleStart}>
                     <span className="lp-bottom-cta-text">{t('learningPath.startAssessment')}</span>
                   </button>

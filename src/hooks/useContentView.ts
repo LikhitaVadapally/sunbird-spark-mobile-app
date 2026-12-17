@@ -88,6 +88,8 @@ export function useContentView({
   const sendingAssessmentRef = useRef(false);
   /** Attempt total from QUML_SUMMARY, which is more authoritative than summing ASSESS events. */
   const summaryScoreRef = useRef<number | null>(null);
+  /** Set once this content has been submitted, so a later END can't mark it incomplete again. */
+  const submittedRef = useRef(false);
 
   useEffect(() => {
     startedRef.current = false;
@@ -96,6 +98,7 @@ export function useContentView({
     attemptIdRef.current = null;
     sendingAssessmentRef.current = false;
     summaryScoreRef.current = null;
+    submittedRef.current = false;
   }, [contentId]);
 
   /**
@@ -124,6 +127,7 @@ export function useContentView({
     // letting a second one through would count as an extra attempt server-side.
     if (sendingAssessmentRef.current) return;
     sendingAssessmentRef.current = true;
+    submittedRef.current = true;
 
     const totals = sumAssessEventTotals(assessEventsRef.current);
     // QUML_SUMMARY reports the attempt total directly; fall back to summing the
@@ -176,29 +180,22 @@ export function useContentView({
     (event: TelemetryEvent, isSelfAssess: boolean) => {
       if (!collectionId || !contentId || !contextId || !userId) return;
       const summary = extractSummary(event);
-      // Set when `sendAssess()` below already optimistically patched this
-      // leaf to Completed - a SelfAssess submission's END summary rarely
-      // carries a standard progress/endpageseen signal, so the unconditional
-      // progress-status patch further down would otherwise immediately
-      // downgrade that just-set Completed status back to NotStarted/InProgress
-      // in the same tick (see bug: level appears locked right after passing
-      // a self-assessment).
-      let selfAssessCompletedViaScore = false;
       if (isSelfAssess) {
         const isScorm = isScormMimeType(mimeType);
         const hasScore =
           eventHasScore(event, isScorm) ||
           assessEventsRef.current.some((e) => eventHasScore(e as TelemetryEvent, isScorm));
         if (hasScore) {
-          selfAssessCompletedViaScore = true;
           void sendAssess();
         }
       }
       const effectiveProgress = calculateContentProgress(summary as ConsumptionSummary[], mimeType ?? '');
       // Optimistic: reflect this content's new status immediately (drives
       // level lock/unlock via useLearningPath) rather than waiting on the
-      // server round-trip below.
-      if (!selfAssessCompletedViaScore) {
+      // server round-trip below. Skipped once submitted or already completed: an
+      // assessment's END summary rarely carries a standard progress signal, so it
+      // would downgrade the Completed status and make the next level look locked.
+      if (!submittedRef.current && currentContentStatus !== ContentStatus.Completed) {
         patchSummary(collectionId, contentId, progressToStatus(effectiveProgress));
       }
       const timespent = endDurationOf(event);
@@ -215,7 +212,7 @@ export function useContentView({
         .then(() => confirmEnrolment())
         .then(() => invalidateSummary());
     },
-    [collectionId, contentId, contextId, userId, mimeType, sendAssess, patchSummary, confirmEnrolment, invalidateSummary]
+    [collectionId, contentId, contextId, userId, mimeType, currentContentStatus, sendAssess, patchSummary, confirmEnrolment, invalidateSummary]
   );
 
   // START: a replay within the same mount is a new attempt, so drop the previous

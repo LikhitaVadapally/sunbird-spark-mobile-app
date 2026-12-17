@@ -156,4 +156,16 @@ describe('useContentView', () => {
     expect(mockViewerService.viewUpdate).not.toHaveBeenCalled();
     expect(mockViewerService.viewAssess).not.toHaveBeenCalled();
   });
+
+  it('does not mark a submitted question set incomplete when its END event follows', async () => {
+    const { result } = renderHook(() =>
+      useContentView({ ...BASE_PARAMS, mimeType: 'application/vnd.sunbird.questionset' })
+    );
+    result.current({ eid: 'QUML_SUMMARY', edata: { score: 8, endpageseen: true } } as never);
+    result.current({ eid: 'END', edata: { summary: [{ progress: 50 }] } } as never);
+
+    await waitFor(() => expect(mockViewerService.viewEnd).toHaveBeenCalled());
+    expect(mockPatchSummary).toHaveBeenCalledTimes(1);
+    expect(mockPatchSummary).toHaveBeenCalledWith('course1', 'content1', 2, expect.anything());
+  });
 });
